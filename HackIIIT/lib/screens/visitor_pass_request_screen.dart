@@ -17,6 +17,9 @@ class _VisitorPassRequestScreenState extends State<VisitorPassRequestScreen> {
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _visitorCountController = TextEditingController(
+    text: "1",
+  );
   final TextEditingController _purposeController = TextEditingController();
 
   DateTime _plannedDate = DateTime.now();
@@ -89,6 +92,7 @@ class _VisitorPassRequestScreenState extends State<VisitorPassRequestScreen> {
           status: 'created',
           logs: {},
           createdAt: Timestamp.now(),
+          visitorCount: int.tryParse(_visitorCountController.text) ?? 1,
         );
 
         await _db.createVisitorPass(newPass);
@@ -128,14 +132,37 @@ class _VisitorPassRequestScreenState extends State<VisitorPassRequestScreen> {
                 validator: (val) => val!.isEmpty ? "Required" : null,
               ),
               SizedBox(height: 16),
-              TextFormField(
-                controller: _phoneController,
-                decoration: InputDecoration(
-                  labelText: "Visitor Phone",
-                  border: OutlineInputBorder(),
-                ),
-                keyboardType: TextInputType.phone,
-                validator: (val) => val!.isEmpty ? "Required" : null,
+              SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _phoneController,
+                      decoration: InputDecoration(
+                        labelText: "Visitor Phone",
+                        border: OutlineInputBorder(),
+                      ),
+                      keyboardType: TextInputType.phone,
+                      validator: (val) => val!.isEmpty ? "Required" : null,
+                    ),
+                  ),
+                  SizedBox(width: 16),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _visitorCountController,
+                      decoration: InputDecoration(
+                        labelText: "No. of Visitors",
+                        border: OutlineInputBorder(),
+                      ),
+                      keyboardType: TextInputType.number,
+                      validator:
+                          (val) =>
+                              (int.tryParse(val ?? '') ?? 0) <= 0
+                                  ? "Invalid"
+                                  : null,
+                    ),
+                  ),
+                ],
               ),
               SizedBox(height: 16),
               TextFormField(

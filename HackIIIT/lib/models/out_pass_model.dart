@@ -7,8 +7,8 @@ class OutPassModel {
   final String destination;
   final String purpose;
   final Timestamp? expectedReturnTime;
-  final Map<String, dynamic> logs; 
-  // Structure: 
+  final Map<String, dynamic> logs;
+  // Structure:
   // {
   //   'hostelOut': {'time': Timestamp, 'guardId': '...'},
   //   'mainGateOut': {'time': Timestamp, 'guardId': '...'},
@@ -16,6 +16,8 @@ class OutPassModel {
   //   'hostelIn': {'time': Timestamp, 'guardId': '...'}
   // }
   final Timestamp createdAt;
+  final List<Map<String, String>>
+  gadgets; // [{'name': 'Laptop', 'serial': '123'}, ...]
 
   OutPassModel({
     required this.id,
@@ -26,6 +28,7 @@ class OutPassModel {
     this.expectedReturnTime,
     required this.logs,
     required this.createdAt,
+    this.gadgets = const [],
   });
 
   factory OutPassModel.fromSnapshot(DocumentSnapshot doc) {
@@ -39,6 +42,9 @@ class OutPassModel {
       expectedReturnTime: data['expectedReturnTime'],
       logs: data['logs'] ?? {},
       createdAt: data['createdAt'] ?? Timestamp.now(),
+      gadgets: List<Map<String, String>>.from(
+        (data['gadgets'] ?? []).map((x) => Map<String, String>.from(x)),
+      ),
     );
   }
 
@@ -51,6 +57,7 @@ class OutPassModel {
       'expectedReturnTime': expectedReturnTime,
       'logs': logs,
       'createdAt': createdAt,
+      'gadgets': gadgets,
     };
   }
 }

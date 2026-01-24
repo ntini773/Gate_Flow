@@ -37,6 +37,7 @@ class DatabaseService {
     required String destination,
     required String purpose,
     required Timestamp expectedReturnTime,
+    List<Map<String, String>> gadgets = const [],
   }) async {
     // Check if there is already an active pass? (Optional verification)
 
@@ -48,6 +49,7 @@ class DatabaseService {
       'expectedReturnTime': expectedReturnTime,
       'logs': {},
       'createdAt': FieldValue.serverTimestamp(),
+      'gadgets': gadgets,
     });
     return docRef.id;
   }
@@ -179,5 +181,10 @@ class DatabaseService {
     final newExpiry = currentExpiry.add(Duration(hours: additionalHours));
 
     await docRef.update({'validityExpiryTime': Timestamp.fromDate(newExpiry)});
+  }
+
+  // 4. Cancel Visitor Pass
+  Future<void> cancelVisitorPass(String passId) async {
+    await _visitorPassesRef.doc(passId).update({'status': 'cancelled'});
   }
 }

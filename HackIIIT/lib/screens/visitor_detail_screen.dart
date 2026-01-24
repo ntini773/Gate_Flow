@@ -64,33 +64,17 @@ class _VisitorDetailScreenState extends State<VisitorDetailScreen> {
                         SnackBar(content: Text("Validity Extented")),
                       );
 
-                      // Optimistically update local state or re-fetch?
-                      // Let's re-fetch the specific pass from the list logic if we had it,
-                      // but we don't have a single-doc stream here.
-                      // We'll trust the Dashboard update when we go back, or manually update local expiry for display.
                       setState(() {
                         final newExpiry = _pass.validityExpiryTime.toDate().add(
                           Duration(hours: hours),
                         );
-                        // Update local state to reflect change immediately
-                        _pass = VisitorPassModel(
-                          id: _pass.id,
-                          studentUid: _pass.studentUid,
-                          visitorName: _pass.visitorName,
-                          visitorPhone: _pass.visitorPhone,
-                          visitPurpose: _pass.visitPurpose,
-                          plannedEntryTime: _pass.plannedEntryTime,
+                        _pass = _pass.copyWith(
                           estimatedDurationHours:
                               _pass.estimatedDurationHours + hours,
                           validityExpiryTime: Timestamp.fromDate(newExpiry),
-                          status: _pass.status,
-                          logs: _pass.logs,
-                          createdAt: _pass.createdAt,
                         );
                       });
-                      Navigator.pop(
-                        context,
-                      ); // Go back to dashboard to see updated data
+                      Navigator.pop(context);
                     } catch (e) {
                       ScaffoldMessenger.of(
                         context,
@@ -105,6 +89,54 @@ class _VisitorDetailScreenState extends State<VisitorDetailScreen> {
             ],
           ),
     );
+  }
+
+  Future<void> _cancelPass() async {
+    bool confirm =
+        await showDialog(
+          context: context,
+          builder:
+              (context) => AlertDialog(
+                title: Text("Cancel Pass"),
+                content: Text(
+                  "Are you sure you want to cancel this visitor pass?",
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: Text("No"),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: Text(
+                      "Yes, Cancel",
+                      style: TextStyle(color: Colors.red),
+                    ),
+                  ),
+                ],
+              ),
+        ) ??
+        false;
+
+    if (confirm) {
+      setState(() => _isLoading = true);
+      try {
+        await _db.cancelVisitorPass(_pass.id);
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text("Pass Cancelled")));
+          Navigator.pop(context); // Go back to dashboard
+        }
+      } catch (e) {
+        if (mounted)
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text("Error: $e")));
+      } finally {
+        if (mounted) setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
@@ -122,6 +154,8 @@ class _VisitorDetailScreenState extends State<VisitorDetailScreen> {
       statusColor = Colors.green;
     else if (_pass.status == 'expired')
       statusColor = Colors.red;
+    else if (_pass.status == 'cancelled')
+      statusColor = Colors.red;
 
     return Scaffold(
       appBar: AppBar(title: Text("Pass Details")),
@@ -130,12 +164,32 @@ class _VisitorDetailScreenState extends State<VisitorDetailScreen> {
         child: Column(
           children: [
             // QR Code Center
-            QrImageView(data: _pass.id, version: QrVersions.auto, size: 250.0),
-            SizedBox(height: 8),
-            Text(
-              "ID: ${_pass.id}",
-              style: TextStyle(color: Colors.grey, fontSize: 12),
-            ),
+            if (_pass.status != 'cancelled') ...[
+              QrImageView(
+                data: _pass.id,
+                version: QrVersions.auto,
+                size: 250.0,
+              ),
+              SizedBox(height: 8),
+              Text(
+                "ID: ${_pass.id}",
+                style: TextStyle(color: Colors.grey, fontSize: 12),
+              ),
+            ] else
+              Column(
+                children: [
+                  Icon(Icons.cancel, size: 100, color: Colors.grey[300]),
+                  Text(
+                    "CANCELLED",
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.red,
+                    ),
+                  ),
+                ],
+              ),
+
             SizedBox(height: 24),
 
             // Info Card
@@ -152,7 +206,17 @@ class _VisitorDetailScreenState extends State<VisitorDetailScreen> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    Text(_pass.visitorPhone),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(_pass.visitorPhone),
+                        Chip(
+                          label: Text("${_pass.visitorCount} Person(s)"),
+                          backgroundColor: Colors.blue.withOpacity(0.1),
+                          labelStyle: TextStyle(color: Colors.blue),
+                        ),
+                      ],
+                    ),
                     Divider(),
                     SizedBox(height: 8),
                     Row(
@@ -187,8 +251,7 @@ class _VisitorDetailScreenState extends State<VisitorDetailScreen> {
             SizedBox(height: 20),
 
             // Actions
-            // Only allow extension if not completely expired/checked-out (depends on rules, but let's say 'checked_in' or 'created')
-            if (_pass.status == 'created' || _pass.status == 'checked_in')
+            if (_pass.status == 'created' || _pass.status == 'checked_in') ...[
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
@@ -198,9 +261,54 @@ class _VisitorDetailScreenState extends State<VisitorDetailScreen> {
                   style: ElevatedButton.styleFrom(padding: EdgeInsets.all(16)),
                 ),
               ),
+              SizedBox(height: 12),
+            ],
+
+            // Cancel Button (Only if still 'created')
+            if (_pass.status == 'created')
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  icon: Icon(Icons.cancel, color: Colors.red),
+                  label: Text(
+                    "Cancel Pass",
+                    style: TextStyle(color: Colors.red),
+                  ),
+                  onPressed: _isLoading ? null : _cancelPass,
+                  style: OutlinedButton.styleFrom(
+                    padding: EdgeInsets.all(16),
+                    side: BorderSide(color: Colors.red),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
+    );
+  }
+}
+
+// Extension to help with copyWith if not in model yet, but I'll patch it in model if needed or inline it manually.
+// Wait, VisitorPassModel doesn't have copyWith. I'll just manual construct for now to be safe.
+extension VisitorPassModelExt on VisitorPassModel {
+  VisitorPassModel copyWith({
+    int? estimatedDurationHours,
+    Timestamp? validityExpiryTime,
+  }) {
+    return VisitorPassModel(
+      id: this.id,
+      studentUid: this.studentUid,
+      visitorName: this.visitorName,
+      visitorPhone: this.visitorPhone,
+      visitPurpose: this.visitPurpose,
+      plannedEntryTime: this.plannedEntryTime,
+      estimatedDurationHours:
+          estimatedDurationHours ?? this.estimatedDurationHours,
+      validityExpiryTime: validityExpiryTime ?? this.validityExpiryTime,
+      status: this.status,
+      logs: this.logs,
+      createdAt: this.createdAt,
+      visitorCount: this.visitorCount,
     );
   }
 }
