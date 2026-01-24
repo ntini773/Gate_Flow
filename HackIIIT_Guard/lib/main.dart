@@ -113,9 +113,21 @@ class GuardDashboard extends StatelessWidget {
               child: Text("Hostel Mode"),
             ),
             SizedBox(height: 20),
+
             ElevatedButton(
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => GuardScannerScreen(location: 'main_gate'))),
-              child: Text("Main Gate Mode"),
+              child: Text("Main Gate Mode (Student)"),
+            ),
+            SizedBox(height: 20),
+             Divider(),
+            SizedBox(height: 10),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.orange), // Highlight visitor action
+              onPressed: () => Navigator.push(
+                context, 
+                MaterialPageRoute(builder: (_) => GuardScannerScreen(location: 'main_gate', scanMode: 'visitor'))
+              ),
+              child: Text("Scan Visitor Pass"),
             ),
           ],
         ),
@@ -123,3 +135,4 @@ class GuardDashboard extends StatelessWidget {
     );
   }
 }
+

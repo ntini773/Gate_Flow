@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_model.dart';
 import '../models/out_pass_model.dart';
+import '../models/visitor_pass_model.dart';
 
 class DatabaseService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
@@ -71,6 +72,7 @@ class DatabaseService {
     return null;
   }
 
+
   // 2. Update Status Logic
   // This is the core workflow function
   Future<void> updatePassStatus({
@@ -135,4 +137,48 @@ class DatabaseService {
       throw Exception('Invalid state transition from $currentStatus at $location');
     }
   }
+
+  // --- Visitor Pass Operations ---
+  
+  CollectionReference get _visitorPassesRef => _db.collection('visitor_passes');
+
+  Future<VisitorPassModel?> getVisitorPass(String passId) async {
+    final doc = await _visitorPassesRef.doc(passId).get();
+    if (doc.exists) {
+      return VisitorPassModel.fromSnapshot(doc);
+    }
+    return null;
+  }
+
+  Future<void> updateVisitorPassStatus({
+    required String passId,
+    required String guardId,
+    required String currentStatus,
+    required bool isEntry, // true = check-in, false = check-out
+  }) async {
+    String newStatus = currentStatus;
+    Map<String, dynamic> logUpdate = {};
+    final timestamp = Timestamp.now();
+
+    if (isEntry && currentStatus == 'created') {
+      newStatus = 'checked_in';
+      logUpdate = {
+        'logs.checkIn': {'time': timestamp, 'guardId': guardId}
+      };
+    } else if (!isEntry && currentStatus == 'checked_in') {
+      newStatus = 'checked_out';
+      logUpdate = {
+        'logs.checkOut': {'time': timestamp, 'guardId': guardId}
+      };
+    }
+
+    if (newStatus != currentStatus) {
+      final updateData = {'status': newStatus};
+      Map<String, dynamic> finalUpdate = {...updateData, ...logUpdate};
+      await _visitorPassesRef.doc(passId).update(finalUpdate);
+    } else {
+       throw Exception('Invalid visitor state transition from $currentStatus');
+    }
+  }
 }
+
