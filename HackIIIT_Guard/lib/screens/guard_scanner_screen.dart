@@ -30,6 +30,7 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
         setState(() {
           _isScanning = false;
         });
+        cameraController.stop();
         
         // Fetch pass details
         OutPassModel? pass = await _db.getPass(code);
@@ -92,16 +93,18 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
           TextButton(
             onPressed: () {
               Navigator.pop(context);
-              setState(() => _isScanning = true);
+              Navigator.pop(context);
             },
             child: Text("Cancel"),
           ),
           if (action != null)
             ElevatedButton(
-              onPressed: () {
-                action!();
-                Navigator.pop(context);
-                setState(() => _isScanning = true);
+              onPressed: () async {
+                await action!();
+                if (mounted) {
+                  Navigator.pop(context);
+                  Navigator.pop(context);
+                }
               },
               child: Text(actionLabel),
             )
@@ -112,7 +115,7 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
     );
   }
 
-  void _updateStatus(String passId, String currentStatus, bool isExit) async {
+  Future<void> _updateStatus(String passId, String currentStatus, bool isExit) async {
     try {
       final guardId = _auth.currentUserId ?? 'unknown_guard';
       await _db.updatePassStatus(
