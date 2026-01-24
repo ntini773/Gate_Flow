@@ -1,0 +1,95 @@
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:provider/provider.dart';
+import 'services/auth_service.dart';
+import 'services/database_service.dart';
+import 'models/user_model.dart';
+import 'screens/login_screen.dart';
+import 'screens/student_qr_screen.dart';
+// import 'screens/guard_scanner_screen.dart';
+import 'screens/student_home_screen.dart';
+import 'firebase_options.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  runApp(MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        StreamProvider<User?>(
+          create: (_) => AuthService().user,
+          initialData: null,
+        ),
+      ],
+      child: MaterialApp(
+        title: 'Out-Pass App',
+        theme: ThemeData(primarySwatch: Colors.blue),
+        home: AuthWrapper(),
+      ),
+    );
+  }
+}
+
+class AuthWrapper extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final user = Provider.of<User?>(context);
+
+    if (user == null) {
+      return LoginScreen();
+    }
+
+    // Determine Role
+    return FutureBuilder<UserModel?>(
+      future: DatabaseService().getUser(user.uid),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+
+        if (snapshot.hasData) {
+          final userModel = snapshot.data!;
+          if (userModel.role == 'student') {
+            return StudentHomeScreen();
+          } else {
+            return Scaffold(
+              body: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text("Access Denied: This app is for Students only."),
+                    SizedBox(height: 20),
+                    ElevatedButton(
+                      onPressed: () => AuthService().signOut(),
+                      child: Text("Logout"),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+        }
+
+        return Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text("User data not found (Profile missing in Firestore)"),
+              SizedBox(height: 10),
+              ElevatedButton(
+                onPressed: () => AuthService().signOut(),
+                child: Text("Logout"),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
