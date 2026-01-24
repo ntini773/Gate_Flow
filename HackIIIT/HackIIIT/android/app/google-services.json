@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "290576238218",
+    "project_id": "rm-rf-52406",
+    "storage_bucket": "rm-rf-52406.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:290576238218:android:2e0c42a70038f18a388f73",
+        "android_client_info": {
+          "package_name": "com.example.hack_iiit"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBDt1XsvuVzRTBYvfEaQ7Kd9h8GoUqQ1Ew"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
