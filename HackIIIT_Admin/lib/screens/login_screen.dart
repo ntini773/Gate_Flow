@@ -43,7 +43,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthBackground(
-      title: "Guard Login",
+      title: "Sign In",
       child: Column(
         children: [
           CustomTextField(

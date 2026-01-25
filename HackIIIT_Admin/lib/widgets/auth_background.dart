@@ -67,7 +67,7 @@ class AuthBackground extends StatelessWidget {
                     
                     // App Title
                     Text(
-                      "HackIIIT Guard",
+                      "Admin Login",
                       style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
