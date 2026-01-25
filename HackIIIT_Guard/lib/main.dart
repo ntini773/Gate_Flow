@@ -8,6 +8,7 @@ import 'models/user_model.dart';
 import 'screens/login_screen.dart';
 import 'screens/guard_scanner_screen.dart';
 import 'firebase_options.dart';
+// import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
