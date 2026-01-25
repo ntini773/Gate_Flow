@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
+import '../providers/auth_provider.dart';
 import '../models/user_model.dart';
 import 'signup_screen.dart';
 
@@ -10,7 +11,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final AuthService _auth = AuthService();
+  // final AuthService _auth = AuthService(); // Removed direct usage
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
@@ -18,18 +19,20 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _signIn() async {
     setState(() => _isLoading = true);
-    final user = await _auth.signIn(
-      _emailController.text, 
-      _passwordController.text
-    );
-    setState(() => _isLoading = false);
+    final authProvider = Provider.of<AppAuthProvider>(context, listen: false);
     
-    if (user != null) {
-      // Success
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Sign In Failed')),
-      );
+    final success = await authProvider.signIn(
+      _emailController.text.trim(), 
+      _passwordController.text.trim()
+    );
+
+    if (mounted) {
+       setState(() => _isLoading = false);
+       if (!success) {
+         ScaffoldMessenger.of(context).showSnackBar(
+           SnackBar(content: Text(authProvider.errorMessage ?? 'Sign In Failed')),
+         );
+       }
     }
   }
 

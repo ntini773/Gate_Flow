@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
+import '../providers/auth_provider.dart';
 import 'pass_request_screen.dart';
 import 'profile_screen.dart';
 import 'student_qr_screen.dart';
@@ -12,7 +13,10 @@ class StudentHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Current User
-    final user = Provider.of<User?>(context);
+    // final user = Provider.of<User?>(context); // Removed old provider access
+    // If you need the user, access it via AuthProvider:
+    // final authProvider = Provider.of<AuthProvider>(context);
+    // final user = authProvider.firebaseUser;
 
     return Scaffold(
       appBar: AppBar(

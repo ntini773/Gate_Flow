@@ -11,6 +11,7 @@ class AuthService {
 
   // Get current user ID
   String? get currentUserId => _auth.currentUser?.uid;
+  User? get currentUser => _auth.currentUser;
 
   // Sign in with Email & Password
   Future<User?> signIn(String email, String password) async {

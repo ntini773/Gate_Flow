@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/user_model.dart';
 import '../services/database_service.dart';
+import '../providers/auth_provider.dart';
 
 class ProfileScreen extends StatefulWidget {
   @override
@@ -13,14 +14,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final DatabaseService _db = DatabaseService();
   final _formKey = GlobalKey<FormState>();
 
-  late TextEditingController _nameController;
-  late TextEditingController _rollNoController;
-  late TextEditingController _laptopBrandController;
-
-  late TextEditingController _laptopSerialController;
-  late TextEditingController _mobileController;
-  late TextEditingController _hostelController;
-  late TextEditingController _roomController;
+  TextEditingController _nameController = TextEditingController();
+  TextEditingController _rollNoController = TextEditingController();
+  TextEditingController _laptopBrandController = TextEditingController();
+  TextEditingController _laptopSerialController = TextEditingController();
+  TextEditingController _mobileController = TextEditingController();
+  TextEditingController _hostelController = TextEditingController();
+  TextEditingController _roomController = TextEditingController();
 
   bool _isLoading = false;
   bool _isInit = true;
@@ -29,7 +29,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_isInit) {
-      final user = Provider.of<User?>(context);
+      final authProvider = Provider.of<AppAuthProvider>(context);
+      final user = authProvider.firebaseUser;
       if (user != null) {
         _loadUserData(user.uid);
       }
@@ -42,27 +43,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     UserModel? userModel = await _db.getUser(uid);
 
     if (userModel != null) {
-      _nameController = TextEditingController(text: userModel.name);
-      _rollNoController = TextEditingController(text: userModel.rollNo);
-      _laptopBrandController = TextEditingController(
-        text: userModel.laptopDetails['brand'] ?? '',
-      );
-      _laptopSerialController = TextEditingController(
-        text: userModel.laptopDetails['serial'] ?? '',
-      );
-      _mobileController = TextEditingController(text: userModel.mobileNumber);
-      _hostelController = TextEditingController(text: userModel.hostelName);
-      _roomController = TextEditingController(text: userModel.roomNo);
-    } else {
-      // Fallback
-      _nameController = TextEditingController();
-      _rollNoController = TextEditingController();
-      _laptopBrandController = TextEditingController();
-      _laptopSerialController = TextEditingController();
-      _mobileController = TextEditingController();
-      _hostelController = TextEditingController();
-      _roomController = TextEditingController();
-    }
+      _nameController.text = userModel.name;
+      _rollNoController.text = userModel.rollNo;
+      _laptopBrandController.text = userModel.laptopDetails['brand'] ?? '';
+      _laptopSerialController.text = userModel.laptopDetails['serial'] ?? '';
+      _mobileController.text = userModel.mobileNumber;
+      _hostelController.text = userModel.hostelName;
+      _roomController.text = userModel.roomNo;
+    } 
+    // No else block needed as they are already empty
     setState(() => _isLoading = false);
   }
 
@@ -70,7 +59,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (_formKey.currentState!.validate()) {
       setState(() => _isLoading = true);
       try {
-        final user = Provider.of<User?>(context, listen: false);
+        final authProvider = Provider.of<AppAuthProvider>(context, listen: false);
+        final user = authProvider.firebaseUser;
         if (user != null) {
           UserModel updatedUser = UserModel(
             uid: user.uid,

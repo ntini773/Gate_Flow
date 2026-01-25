@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/out_pass_model.dart';
 import '../services/database_service.dart';
 import '../services/auth_service.dart';
+import '../providers/auth_provider.dart';
 
 class StudentQrScreen extends StatefulWidget {
   @override
@@ -153,7 +154,8 @@ class _StudentQrScreenState extends State<StudentQrScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = Provider.of<User?>(context);
+    final authProvider = Provider.of<AppAuthProvider>(context);
+    final user = authProvider.firebaseUser;
 
     if (user == null)
       return Scaffold(body: Center(child: Text("Please Login")));

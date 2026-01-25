@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import '../services/database_service.dart';
 import '../models/visitor_pass_model.dart';
+import '../providers/auth_provider.dart';
 import 'visitor_pass_request_screen.dart';
 import 'visitor_detail_screen.dart';
 
@@ -12,7 +13,8 @@ class VisitorDashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = Provider.of<User?>(context);
+    final authProvider = Provider.of<AppAuthProvider>(context);
+    final user = authProvider.firebaseUser;
 
     if (user == null)
       return Scaffold(body: Center(child: Text("Please Login")));

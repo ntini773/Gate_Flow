@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../services/database_service.dart';
 import '../services/auth_service.dart';
+import '../providers/auth_provider.dart'; // Added
+import 'package:provider/provider.dart'; // Added
 import '../models/out_pass_model.dart';
 import '../models/visitor_pass_model.dart';
 import '../models/user_model.dart';
@@ -183,7 +185,9 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
 
   Future<void> _updateStatus(String passId, String currentStatus, bool isExit) async {
     try {
-      final guardId = _auth.currentUserId ?? 'unknown_guard';
+      final authProvider = Provider.of<AppAuthProvider>(context, listen: false);
+      final guardId = authProvider.firebaseUser?.uid ?? 'unknown_guard';
+      // final guardId = _auth.currentUserId ?? 'unknown_guard'; // Removed direct usage
       await _db.updatePassStatus(
         passId: passId, 
         guardId: guardId, 
@@ -203,7 +207,9 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
 
   Future<void> _updateVisitorStatus(String passId, String currentStatus, bool isEntry) async {
     try {
-      final guardId = _auth.currentUserId ?? 'unknown_guard';
+      final authProvider = Provider.of<AppAuthProvider>(context, listen: false);
+      final guardId = authProvider.firebaseUser?.uid ?? 'unknown_guard';
+      // final guardId = _auth.currentUserId ?? 'unknown_guard';
       await _db.updateVisitorPassStatus(
         passId: passId, 
         guardId: guardId, 

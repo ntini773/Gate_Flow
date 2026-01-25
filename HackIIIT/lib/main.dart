@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'services/auth_service.dart';
-import 'services/database_service.dart';
-import 'models/user_model.dart';
+import 'providers/auth_provider.dart';
 import 'screens/login_screen.dart';
-import 'screens/student_qr_screen.dart';
-// import 'screens/guard_scanner_screen.dart';
 import 'screens/student_home_screen.dart';
+import 'widgets/splash_screen.dart';
+import 'widgets/error_screen.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -22,9 +20,8 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        StreamProvider<User?>(
-          create: (_) => AuthService().user,
-          initialData: null,
+        ChangeNotifierProvider<AppAuthProvider>(
+          create: (_) => AppAuthProvider(),
         ),
       ],
       child: MaterialApp(
@@ -39,57 +36,57 @@ class MyApp extends StatelessWidget {
 class AuthWrapper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final user = Provider.of<User?>(context);
+    // Listen to AuthProvider state
+    final authProvider = Provider.of<AppAuthProvider>(context);
 
-    if (user == null) {
+    if (authProvider.status == AuthStatus.initial) {
+      return SplashScreen();
+    }
+
+    if (authProvider.status == AuthStatus.unauthenticated) {
       return LoginScreen();
     }
 
-    // Determine Role
-    return FutureBuilder<UserModel?>(
-      future: DatabaseService().getUser(user.uid),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return Scaffold(body: Center(child: CircularProgressIndicator()));
-        }
-
-        if (snapshot.hasData) {
-          final userModel = snapshot.data!;
-          if (userModel.role == 'student') {
-            return StudentHomeScreen();
-          } else {
-            return Scaffold(
-              body: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text("Access Denied: This app is for Students only."),
-                    SizedBox(height: 20),
-                    ElevatedButton(
-                      onPressed: () => AuthService().signOut(),
-                      child: Text("Logout"),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-        }
-
-        return Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text("User data not found (Profile missing in Firestore)"),
-              SizedBox(height: 10),
-              ElevatedButton(
-                onPressed: () => AuthService().signOut(),
-                child: Text("Logout"),
-              ),
-            ],
-          ),
+    if (authProvider.status == AuthStatus.authenticated) {
+      final user = authProvider.userModel;
+      
+      // Safety check just in case
+      if (user == null) {
+         return ErrorScreen(
+          title: "Profile Error",
+          message: "Authenticated but no profile found.",
+          onRetry: () => authProvider.signOut(), // Or a retry mechanism
+          retryText: "Logout",
         );
-      },
+      }
+
+      if (user.role == 'student') {
+        return StudentHomeScreen();
+      } else {
+        return ErrorScreen(
+          title: "Access Denied",
+          message: "This app is for Students only.",
+          onRetry: () => authProvider.signOut(),
+          retryText: "Logout",
+        );
+      }
+    }
+    
+    // Handle checking/error states
+    if (authProvider.status == AuthStatus.unknown) {
+        return ErrorScreen(
+          title: "User Not Found",
+          message: authProvider.errorMessage ?? "Profile missing.",
+          onRetry: () => authProvider.signOut(),
+          retryText: "Logout",
+        );
+    }
+
+    // Default error catch-all
+    return ErrorScreen(
+      message: authProvider.errorMessage ?? "An unexpected authentication state occurred.",
+      onRetry: () => authProvider.signOut(),
+      retryText: "Reset",
     );
   }
 }

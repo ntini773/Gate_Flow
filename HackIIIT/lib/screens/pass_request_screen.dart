@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/database_service.dart';
+import '../providers/auth_provider.dart';
 import 'student_qr_screen.dart';
 
 class PassRequestScreen extends StatefulWidget {
@@ -35,13 +36,16 @@ class _PassRequestScreenState extends State<PassRequestScreen> {
 
   void _checkActivePass() {
     // Feature 2: Active Pass Blocking
-    final user = Provider.of<User?>(context, listen: false);
+    final authProvider = Provider.of<AppAuthProvider>(context, listen: false);
+    final user = authProvider.firebaseUser;
+    
     if (user != null) {
       // Listen to the stream just once or grab latest
       _db.getUserPasses(user.uid).first.then((passes) {
         if (mounted) {
           setState(() {
             _checkingActive = false;
+            // ... logic continues ...
             if (passes.isNotEmpty) {
               final last = passes.first;
               if (last.status != 'returned_to_hostel' &&
@@ -77,8 +81,13 @@ class _PassRequestScreenState extends State<PassRequestScreen> {
       setState(() => _isLoading = true);
 
       try {
-        final user = Provider.of<User?>(context, listen: false);
-        if (user == null) return;
+        final authProvider = Provider.of<AppAuthProvider>(context, listen: false);
+        final user = authProvider.firebaseUser;
+        
+        if (user == null) {
+           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('User not found')));
+           return;
+        }
 
         int days = int.tryParse(_daysController.text) ?? 1;
         DateTime returnDate = DateTime.now().add(Duration(days: days));
