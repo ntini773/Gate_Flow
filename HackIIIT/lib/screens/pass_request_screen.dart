@@ -114,7 +114,7 @@ class _PassRequestScreenState extends State<PassRequestScreen> {
 
         // Success - Navigate to QR Screen to show status
         Navigator.pop(context); // Remove request form
-        Navigator.pushReplacement(
+        Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => StudentQrScreen()),
         );

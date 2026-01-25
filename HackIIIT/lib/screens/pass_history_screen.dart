@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../models/out_pass_model.dart';
 import '../models/visitor_pass_model.dart';
 import '../services/database_service.dart';
+import '../providers/auth_provider.dart'; // Import AppAuthProvider
 
 class PassHistoryScreen extends StatefulWidget {
   @override
@@ -77,11 +78,13 @@ class _LeaveHistoryTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = Provider.of<User?>(context);
-    if (user == null) return Center(child: Text("Please Login"));
+    final authProvider = Provider.of<AppAuthProvider>(context);
+    final userId = authProvider.currentUserId;
+    
+    if (userId == null) return Center(child: Text("Please Login"));
 
     return StreamBuilder<List<OutPassModel>>(
-      stream: _db.getUserPasses(user.uid),
+      stream: _db.getUserPasses(userId),
       builder: (context, snapshot) {
         if (snapshot.hasError)
           return Center(child: Text("Error: ${snapshot.error}"));
@@ -184,11 +187,13 @@ class _VisitorHistoryTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = Provider.of<User?>(context);
-    if (user == null) return Center(child: Text("Please Login"));
+    final authProvider = Provider.of<AppAuthProvider>(context);
+    final userId = authProvider.currentUserId;
+
+    if (userId == null) return Center(child: Text("Please Login"));
 
     return StreamBuilder<List<VisitorPassModel>>(
-      stream: _db.getUserVisitorPasses(user.uid),
+      stream: _db.getUserVisitorPasses(userId),
       builder: (context, snapshot) {
         if (snapshot.hasError)
           return Center(child: Text("Error: ${snapshot.error}"));

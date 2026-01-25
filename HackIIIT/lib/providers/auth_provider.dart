@@ -24,6 +24,7 @@ class AppAuthProvider extends ChangeNotifier {
 
   // Getters
   User? get firebaseUser => _firebaseUser;
+  String? get currentUserId => _firebaseUser?.uid;
   UserModel? get userModel => _userModel;
   AuthStatus get status => _status;
   String? get errorMessage => _errorMessage;
