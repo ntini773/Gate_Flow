@@ -5,6 +5,7 @@ import 'services/auth_service.dart';
 import 'providers/auth_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/guard_scanner_screen.dart';
+import 'screens/guard_dashboard_screen.dart'; // Added
 import 'widgets/splash_screen.dart';
 import 'widgets/error_screen.dart';
 import 'firebase_options.dart';
@@ -63,7 +64,7 @@ class AuthWrapper extends StatelessWidget {
       }
 
       if (user.role == 'guard') {
-        return GuardDashboard();
+        return GuardDashboardScreen();
       } else {
         return ErrorScreen(
           title: "Access Denied",

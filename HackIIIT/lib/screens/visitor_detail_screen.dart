@@ -6,6 +6,12 @@ import '../models/visitor_pass_model.dart';
 import '../services/database_service.dart';
 import '../theme/app_theme.dart';
 
+import 'dart:io';
+import 'package:flutter/services.dart';
+import 'package:screenshot/screenshot.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:path_provider/path_provider.dart';
+
 class VisitorDetailScreen extends StatefulWidget {
   final VisitorPassModel pass;
 
@@ -17,7 +23,29 @@ class VisitorDetailScreen extends StatefulWidget {
 
 class _VisitorDetailScreenState extends State<VisitorDetailScreen> {
   final DatabaseService _db = DatabaseService();
+  final ScreenshotController _screenshotController = ScreenshotController(); // Added
   bool _isLoading = false;
+
+  Future<void> _sharePass() async {
+    try {
+      final directory = await getTemporaryDirectory();
+      final fileName = 'visitor_pass_${widget.pass.id}.png';
+      
+      // Capture the screenshot
+      final Uint8List? image = await _screenshotController.capture();
+
+      if (image != null) {
+        final imagePath = '${directory.path}/$fileName';
+        final file = File(imagePath);
+        await file.writeAsBytes(image);
+        
+        // Share the image file
+        await Share.shareXFiles([XFile(imagePath)], text: 'Visitor Pass for ${widget.pass.visitorName}');
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error sharing pass: $e')));
+    }
+  }
 
   Future<void> _extendValidity(VisitorPassModel currentPass) async {
     TextEditingController _hoursCtrl = TextEditingController(text: "1");
@@ -133,83 +161,93 @@ class _VisitorDetailScreenState extends State<VisitorDetailScreen> {
                 backgroundColor: Colors.transparent,
                 elevation: 0,
                 centerTitle: true,
+                actions: [
+                  IconButton(
+                    icon: Icon(Icons.share, color: Colors.white),
+                    onPressed: _sharePass,
+                    tooltip: "Share Pass",
+                  )
+                ],
               ),
               body: SingleChildScrollView(
                 padding: EdgeInsets.all(24),
                 child: Column(
                   children: [
-                    // Ticket Container
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(color: Colors.black26, blurRadius: 20, offset: Offset(0, 10))
-                        ],
-                      ),
-                      child: Column(
-                        children: [
-                          // Header Section
-                          Container(
-                            padding: EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: statusColor.withOpacity(0.1),
-                              borderRadius: BorderRadius.only(topLeft: Radius.circular(24), topRight: Radius.circular(24)),
+                    // Ticket Container wrapped in Screenshot
+                    Screenshot(
+                      controller: _screenshotController,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: [
+                            BoxShadow(color: Colors.black26, blurRadius: 20, offset: Offset(0, 10))
+                          ],
+                        ),
+                        child: Column(
+                          children: [
+                            // Header Section
+                            Container(
+                              padding: EdgeInsets.all(20),
+                              decoration: BoxDecoration(
+                                color: statusColor.withOpacity(0.1),
+                                borderRadius: BorderRadius.only(topLeft: Radius.circular(24), topRight: Radius.circular(24)),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text("VISITOR PASS", style: TextStyle(color: statusColor, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+                                  Container(
+                                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(color: statusColor, borderRadius: BorderRadius.circular(20)),
+                                    child: Text(statusText, style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                                  )
+                                ],
+                              ),
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text("VISITOR PASS", style: TextStyle(color: statusColor, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
-                                Container(
-                                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(color: statusColor, borderRadius: BorderRadius.circular(20)),
-                                  child: Text(statusText, style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
-                                )
-                              ],
-                            ),
-                          ),
-                          
-                          Padding(
-                            padding: const EdgeInsets.all(24.0),
-                            child: Column(
-                              children: [
-                                 // QR Code
-                                if (pass.status != 'cancelled') 
-                                  QrImageView(data: pass.id, version: QrVersions.auto, size: 200.0)
-                                else
-                                  Icon(Icons.cancel_presentation, size: 150, color: Colors.grey[300]),
-                                
-                                SizedBox(height: 10),
-                                Text("ID: ${pass.id.substring(0, 8)}...", style: TextStyle(color: Colors.grey[400],fontFamily: 'monospace')),
-                                SizedBox(height: 20),
-                                Divider(color: Colors.grey[300], thickness: 1, indent: 20, endIndent: 20),
-                                SizedBox(height: 20),
+                            
+                            Padding(
+                              padding: const EdgeInsets.all(24.0),
+                              child: Column(
+                                children: [
+                                   // QR Code
+                                  if (pass.status != 'cancelled') 
+                                    QrImageView(data: pass.id, version: QrVersions.auto, size: 200.0)
+                                  else
+                                    Icon(Icons.cancel_presentation, size: 150, color: Colors.grey[300]),
+                                  
+                                  SizedBox(height: 10),
+                                  Text("ID: ${pass.id.substring(0, 8)}...", style: TextStyle(color: Colors.grey[400],fontFamily: 'monospace')),
+                                  SizedBox(height: 20),
+                                  Divider(color: Colors.grey[300], thickness: 1, indent: 20, endIndent: 20),
+                                  SizedBox(height: 20),
 
-                                Text(pass.visitorName, style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
-                                Text(pass.visitorPhone, style: TextStyle(fontSize: 16, color: Colors.grey), textAlign: TextAlign.center),
-                                
-                                SizedBox(height: 20),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                                  children: [
-                                    _ticketInfo("Visitors", "${pass.visitorCount}"),
-                                    _ticketInfo("Duration", "${pass.estimatedDurationHours} hr"),
-                                  ],
-                                ),
-                                SizedBox(height: 20),
-                                _ticketInfoFull("Purpose", pass.visitPurpose),
-                                SizedBox(height: 16),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    _ticketInfo("Planned Entry", pEntry),
-                                    _ticketInfo("Valid Until", expiry),
-                                  ],
-                                ),
-                              ],
+                                  Text(pass.visitorName, style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+                                  Text(pass.visitorPhone, style: TextStyle(fontSize: 16, color: Colors.grey), textAlign: TextAlign.center),
+                                  
+                                  SizedBox(height: 20),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                    children: [
+                                      _ticketInfo("Visitors", "${pass.visitorCount}"),
+                                      _ticketInfo("Duration", "${pass.estimatedDurationHours} hr"),
+                                    ],
+                                  ),
+                                  SizedBox(height: 20),
+                                  _ticketInfoFull("Purpose", pass.visitPurpose),
+                                  SizedBox(height: 16),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      _ticketInfo("Planned Entry", pEntry),
+                                      _ticketInfo("Valid Until", expiry),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     SizedBox(height: 30),

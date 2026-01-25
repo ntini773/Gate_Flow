@@ -9,6 +9,7 @@ class DatabaseService {
   // Collection References
   CollectionReference get _usersRef => _db.collection('users');
   CollectionReference get _passesRef => _db.collection('out_passes');
+  CollectionReference get _logsRef => _db.collection('guard_logs');
 
   // --- User Operations ---
 
@@ -81,6 +82,8 @@ class DatabaseService {
     required String currentStatus,
     required String location, // 'hostel' or 'main_gate'
     required bool isExit, // true for going out, false for coming in
+    required String studentName, // Added
+    required String studentRollNo, // Added
   }) async {
     
     String newStatus = currentStatus;
@@ -122,6 +125,23 @@ class DatabaseService {
       }
     }
 
+    // 3. Add to Audit Log (Additive - won't break flow if it fails)
+    try {
+       await _logsRef.add({
+         'guardId': guardId,
+         'timestamp': timestamp,
+         'action': newStatus,
+         'description': _getLogDescription(location, newStatus, isExit),
+         'passId': passId,
+         'type': 'student',
+         'status': 'success',
+         'name': studentName, // Added
+         'rollNo': studentRollNo, // Added
+       });
+    } catch (e) {
+      print("Error logging guard action: $e");
+    }
+
     if (newStatus != currentStatus || logUpdate.isNotEmpty) {
       final updateData = {'status': newStatus};
       // Merge log updates
@@ -135,6 +155,14 @@ class DatabaseService {
       await _passesRef.doc(passId).update(finalUpdate);
     } else {
       throw Exception('Invalid state transition from $currentStatus at $location');
+    }
+  }
+
+  String _getLogDescription(String location, String status, bool isExit) {
+    if (location == 'hostel') {
+       return isExit ? 'Student Left Hostel' : 'Student Returned to Hostel';
+    } else {
+       return isExit ? 'Student Left Campus' : 'Student Returned to Campus';
     }
   }
 
@@ -155,6 +183,7 @@ class DatabaseService {
     required String guardId,
     required String currentStatus,
     required bool isEntry, // true = check-in, false = check-out
+    required String visitorName, // Added
   }) async {
     String newStatus = currentStatus;
     Map<String, dynamic> logUpdate = {};
@@ -172,6 +201,24 @@ class DatabaseService {
       };
     }
 
+    
+    // Log Visitor Action
+    try {
+       await _logsRef.add({
+         'guardId': guardId,
+         'timestamp': timestamp,
+         'action': newStatus,
+         'description': isEntry ? 'Visitor Checked In' : 'Visitor Checked Out',
+         'passId': passId,
+         'type': 'visitor',
+         'status': 'success',
+         'name': visitorName, // Added
+         'rollNo': '', // No rollNo for visitor
+       });
+    } catch (e) {
+      print("Error logging visitor action: $e");
+    }
+
     if (newStatus != currentStatus) {
       final updateData = {'status': newStatus};
       Map<String, dynamic> finalUpdate = {...updateData, ...logUpdate};
@@ -179,6 +226,23 @@ class DatabaseService {
     } else {
        throw Exception('Invalid visitor state transition from $currentStatus');
     }
+  }
+
+  // --- Logs Operations ---
+  Stream<List<Map<String, dynamic>>> getGuardLogs(String guardId) {
+    return _logsRef
+        .where('guardId', isEqualTo: guardId)
+        .orderBy('timestamp', descending: true)
+        .limit(50) // Limit to recent 50 for history filters
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map((doc) {
+          final data = doc.data() as Map<String, dynamic>;
+          return {
+            ...data,
+            'id': doc.id, 
+            // Handle Timestamp conversion if needed in UI, or keep as Timestamp
+          };
+        }).toList());
   }
 }
 

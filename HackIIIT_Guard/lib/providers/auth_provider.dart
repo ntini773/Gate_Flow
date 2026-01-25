@@ -101,6 +101,12 @@ class AppAuthProvider extends ChangeNotifier {
     await _authService.signOut();
   }
 
+  Future<void> reloadUser() async {
+    if (_firebaseUser != null) {
+      await _fetchUserProfile(_firebaseUser!.uid);
+    }
+  }
+
   @override
   void dispose() {
     _authSubscription?.cancel();

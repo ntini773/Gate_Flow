@@ -7,7 +7,6 @@ import '../../services/database_service.dart';
 import '../../theme/app_theme.dart';
 import 'package:intl/intl.dart';
 
-import '../../jsons/admin_scaffold.dart'; // Mistake? No, file is in widgets/admin_scaffold.dart
 import '../../widgets/admin_scaffold.dart';
 
 class TicketDetailsScreen extends StatefulWidget {

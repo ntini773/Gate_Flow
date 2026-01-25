@@ -115,21 +115,21 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
       if (pass.status == 'pending') {
         title = "Verify Student & Laptop";
         actionLabel = "Approved: Student Left Hostel";
-        action = () => _updateStatus(pass.id, 'pending', true);
+        action = () => _updateStatus(pass.id, 'pending', true, user!.name, user!.rollNo);
       } else if (pass.status == 'returned_to_campus') {
          title = "Confirm Return to Hostel";
          actionLabel = "Approved: Student Returned to Hostel";
-         action = () => _updateStatus(pass.id, 'returned_to_campus', false); // isExit = false
+         action = () => _updateStatus(pass.id, 'returned_to_campus', false, user!.name, user!.rollNo); // isExit = false
       }
     } else if (widget.location == 'main_gate') {
       if (pass.status == 'departed_hostel') {
         title = "Allow Exit from Campus";
         actionLabel = "Approved: Student Left Campus";
-        action = () => _updateStatus(pass.id, 'departed_hostel', true);
+        action = () => _updateStatus(pass.id, 'departed_hostel', true, user!.name, user!.rollNo);
       } else if (pass.status == 'departed_campus') {
         title = "Mark Entry to Campus";
         actionLabel = "Approved: Student Entered Campus";
-        action = () => _updateStatus(pass.id, 'departed_campus', false);
+        action = () => _updateStatus(pass.id, 'departed_campus', false, user!.name, user!.rollNo);
       }
     }
 
@@ -176,11 +176,11 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
     if (pass.status == 'created') {
        title = "Allow Visitor Entry?";
        actionLabel = "Approve Entry (Check-In)";
-       action = () => _updateVisitorStatus(pass.id, 'created', true);
+       action = () => _updateVisitorStatus(pass.id, 'created', true, pass.visitorName);
     } else if (pass.status == 'checked_in') {
       title = "Visitor Leaving?";
       actionLabel = "Approve Exit (Check-Out)";
-      action = () => _updateVisitorStatus(pass.id, 'checked_in', false);
+      action = () => _updateVisitorStatus(pass.id, 'checked_in', false, pass.visitorName);
     }
 
     Navigator.push(
@@ -212,7 +212,7 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
     );
   }
 
-  Future<void> _updateStatus(String passId, String currentStatus, bool isExit) async {
+  Future<void> _updateStatus(String passId, String currentStatus, bool isExit, String studentName, String studentRollNo) async {
     try {
       final authProvider = Provider.of<AppAuthProvider>(context, listen: false);
       final guardId = authProvider.firebaseUser?.uid ?? 'unknown_guard';
@@ -222,7 +222,9 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
         guardId: guardId, 
         currentStatus: currentStatus, 
         location: widget.location, 
-        isExit: isExit
+        isExit: isExit,
+        studentName: studentName, // Added
+        studentRollNo: studentRollNo, // Added
       );
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Status Updated Successfully', style: TextStyle(color: Colors.white)), backgroundColor: Colors.green),
@@ -234,7 +236,7 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
     }
   }
 
-  Future<void> _updateVisitorStatus(String passId, String currentStatus, bool isEntry) async {
+  Future<void> _updateVisitorStatus(String passId, String currentStatus, bool isEntry, String visitorName) async {
     try {
       final authProvider = Provider.of<AppAuthProvider>(context, listen: false);
       final guardId = authProvider.firebaseUser?.uid ?? 'unknown_guard';
@@ -243,7 +245,8 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
         passId: passId, 
         guardId: guardId, 
         currentStatus: currentStatus, 
-        isEntry: isEntry
+        isEntry: isEntry,
+        visitorName: visitorName, // Added
       );
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Visitor Status Updated', style: TextStyle(color: Colors.white)), backgroundColor: Colors.green),
@@ -303,6 +306,7 @@ class StudentVerificationPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
+        backgroundColor: Color(0xFF2E1C59), // Fixed white text on white bg
         leading: IconButton(icon: Icon(Icons.close), onPressed: onCancel),
       ),
       body: SingleChildScrollView(
@@ -444,8 +448,9 @@ class VisitorVerificationPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-       appBar: AppBar(
+      appBar: AppBar(
         title: Text(title),
+        backgroundColor: Color(0xFF2E1C59), // Fixed white text on white bg
         leading: IconButton(icon: Icon(Icons.close), onPressed: onCancel),
       ),
       body: SingleChildScrollView(

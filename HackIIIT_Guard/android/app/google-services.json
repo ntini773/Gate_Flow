@@ -26,6 +26,25 @@
     },
     {
       "client_info": {
+        "mobilesdk_app_id": "1:290576238218:android:3a91c555d635df6a388f73",
+        "android_client_info": {
+          "package_name": "com.example.hack_iiit.admin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBDt1XsvuVzRTBYvfEaQ7Kd9h8GoUqQ1Ew"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:290576238218:android:8b8c4226a058167c388f73",
         "android_client_info": {
           "package_name": "com.example.hack_iiit.guard"
