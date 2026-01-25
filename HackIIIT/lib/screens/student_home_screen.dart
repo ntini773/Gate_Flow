@@ -6,6 +6,7 @@ import 'pass_request_screen.dart';
 import 'profile_screen.dart';
 import 'student_qr_screen.dart';
 import 'visitor_dashboard_screen.dart';
+import 'pass_history_screen.dart';
 
 class StudentHomeScreen extends StatelessWidget {
   @override
@@ -70,6 +71,17 @@ class StudentHomeScreen extends StatelessWidget {
               () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => VisitorDashboardScreen()),
+              ),
+            ),
+            SizedBox(height: 16),
+            _buildOptionCard(
+              context,
+              "Ticket History",
+              Icons.history,
+              Colors.teal,
+              () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => PassHistoryScreen()),
               ),
             ),
           ],

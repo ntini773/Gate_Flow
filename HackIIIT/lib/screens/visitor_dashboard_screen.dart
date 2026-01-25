@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 import '../services/database_service.dart';
 import '../models/visitor_pass_model.dart';
 import 'visitor_pass_request_screen.dart';
-import 'visitor_detail_screen.dart'; // Next to implement
+import 'visitor_detail_screen.dart';
 
 class VisitorDashboardScreen extends StatelessWidget {
   final DatabaseService _db = DatabaseService();
@@ -32,14 +32,20 @@ class VisitorDashboardScreen extends StatelessWidget {
         stream: _db.getUserVisitorPasses(user.uid),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            // Print error to terminal for the user to see the link
             debugPrint("FIRESTORE ERROR: ${snapshot.error}");
             return Center(child: Text("Error: ${snapshot.error}"));
           }
           if (!snapshot.hasData)
             return Center(child: CircularProgressIndicator());
 
-          final passes = snapshot.data!;
+          final allPasses = snapshot.data!;
+          // Filter: Only show Active passes (created, checked_in)
+          final passes =
+              allPasses
+                  .where(
+                    (p) => p.status == 'created' || p.status == 'checked_in',
+                  )
+                  .toList();
 
           if (passes.isEmpty) {
             return Center(
@@ -48,7 +54,7 @@ class VisitorDashboardScreen extends StatelessWidget {
                 children: [
                   Icon(Icons.people_outline, size: 60, color: Colors.grey),
                   SizedBox(height: 16),
-                  Text("No visitor passes yet."),
+                  Text("No active visitor passes."),
                 ],
               ),
             );

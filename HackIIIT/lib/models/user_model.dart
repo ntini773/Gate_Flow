@@ -6,6 +6,8 @@ class UserModel {
   final String photoUrl;
   final String role; // 'student' or 'guard' - helpful for UI logic
   final String mobileNumber;
+  final String hostelName;
+  final String roomNo;
 
   UserModel({
     required this.uid,
@@ -15,6 +17,8 @@ class UserModel {
     required this.photoUrl,
     this.role = 'student',
     this.mobileNumber = '',
+    this.hostelName = '',
+    this.roomNo = '',
   });
 
   factory UserModel.fromMap(Map<String, dynamic> data, String uid) {
@@ -26,6 +30,8 @@ class UserModel {
       photoUrl: data['photoUrl'] ?? '',
       role: data['role'] ?? 'student',
       mobileNumber: data['mobileNumber'] ?? '',
+      hostelName: data['hostelName'] ?? '',
+      roomNo: data['roomNo'] ?? '',
     );
   }
 
@@ -37,6 +43,8 @@ class UserModel {
       'photoUrl': photoUrl,
       'role': role,
       'mobileNumber': mobileNumber,
+      'hostelName': hostelName,
+      'roomNo': roomNo,
     };
   }
 }
