@@ -17,7 +17,12 @@ class _TicketAnalyticsScreenState extends State<TicketAnalyticsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Ticket Analytics & Management")),
+      appBar: AppBar(
+        title: Text("Ticket Analytics & Management", style: TextStyle(color: Colors.black)),
+        backgroundColor: Colors.white,
+        iconTheme: IconThemeData(color: Colors.black),
+        elevation: 0,
+      ),
       body: StreamBuilder<List<OutPassModel>>(
         stream: _db.getAllPasses(),
         builder: (context, snapshot) {
