@@ -5,6 +5,8 @@ import '../../models/user_model.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/custom_text_field.dart';
 
+import '../../widgets/admin_scaffold.dart';
+
 class AddUserScreen extends StatefulWidget {
   @override
   _AddUserScreenState createState() => _AddUserScreenState();
@@ -63,60 +65,64 @@ class _AddUserScreenState extends State<AddUserScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-         title: Text("Add New User"),
-         flexibleSpace: Container(decoration: BoxDecoration(gradient: AppTheme.primaryGradient)),
-      ),
+    return AdminScaffold(
+      title: "Add New User",
       body: SingleChildScrollView(
         padding: EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-               Text("Create Account", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-               SizedBox(height: 20),
-               
-               // Role Selection
-               DropdownButtonFormField<String>(
-                 value: _selectedRole,
-                 decoration: InputDecoration(labelText: "Role"),
-                 items: ['student', 'guard', 'admin'].map((role) => DropdownMenuItem(
-                   value: role,
-                   child: Text(role.toUpperCase()),
-                 )).toList(),
-                 onChanged: (val) {
-                   setState(() {
-                     _selectedRole = val!;
-                   });
-                 },
-               ),
-               SizedBox(height: 16),
+        child: Card(
+          elevation: 4,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                   Text("Create Account Details", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.primaryDark)),
+                   SizedBox(height: 20),
+                   
+                   // Role Selection
+                   DropdownButtonFormField<String>(
+                     value: _selectedRole,
+                     decoration: InputDecoration(labelText: "Role"),
+                     items: ['student', 'guard', 'admin'].map((role) => DropdownMenuItem(
+                       value: role,
+                       child: Text(role.toUpperCase()),
+                     )).toList(),
+                     onChanged: (val) {
+                       setState(() {
+                         _selectedRole = val!;
+                       });
+                     },
+                   ),
+                   SizedBox(height: 16),
 
-               CustomTextField(controller: _nameController, label: "Full Name", icon: Icons.person, validator: (v) => v!.isEmpty ? "Required" : null),
-               SizedBox(height: 16),
-               CustomTextField(controller: _emailController, label: "Email", icon: Icons.email, validator: (v) => v!.isEmpty ? "Required" : null),
-               SizedBox(height: 16),
-               CustomTextField(controller: _passwordController, label: "Password", isPassword: true, icon: Icons.lock, validator: (v) => v!.length < 6 ? "Min 6 chars" : null),
-               SizedBox(height: 16),
-               CustomTextField(controller: _phoneController, label: "Phone (Optional)", icon: Icons.phone),
-               
-               if (_selectedRole == 'student') ...[
-                 SizedBox(height: 16),
-                 CustomTextField(controller: _rollNoController, label: "Roll Number", icon: Icons.badge, validator: (v) => v!.isEmpty ? "Required for Students" : null),
-               ],
+                   CustomTextField(controller: _nameController, label: "Full Name", icon: Icons.person, validator: (v) => v!.isEmpty ? "Required" : null),
+                   SizedBox(height: 16),
+                   CustomTextField(controller: _emailController, label: "Email", icon: Icons.email, validator: (v) => v!.isEmpty ? "Required" : null),
+                   SizedBox(height: 16),
+                   CustomTextField(controller: _passwordController, label: "Password", isPassword: true, icon: Icons.lock, validator: (v) => v!.length < 6 ? "Min 6 chars" : null),
+                   SizedBox(height: 16),
+                   CustomTextField(controller: _phoneController, label: "Phone (Optional)", icon: Icons.phone),
+                   
+                   if (_selectedRole == 'student') ...[
+                     SizedBox(height: 16),
+                     CustomTextField(controller: _rollNoController, label: "Roll Number", icon: Icons.badge, validator: (v) => v!.isEmpty ? "Required for Students" : null),
+                   ],
 
-               SizedBox(height: 30),
-               SizedBox(
-                 width: double.infinity,
-                 height: 50,
-                 child: ElevatedButton(
-                   onPressed: _isLoading ? null : _submit,
-                   child: _isLoading ? CircularProgressIndicator(color: Colors.white) : Text("CREATE USER"),
-                 ),
-               )
-            ],
+                   SizedBox(height: 30),
+                   SizedBox(
+                     width: double.infinity,
+                     height: 50,
+                     child: ElevatedButton(
+                       onPressed: _isLoading ? null : _submit,
+                       child: _isLoading ? CircularProgressIndicator(color: Colors.white) : Text("CREATE USER"),
+                     ),
+                   )
+                ],
+              ),
+            ),
           ),
         ),
       ),

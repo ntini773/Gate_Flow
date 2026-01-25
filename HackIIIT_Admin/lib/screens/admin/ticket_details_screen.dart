@@ -7,6 +7,9 @@ import '../../services/database_service.dart';
 import '../../theme/app_theme.dart';
 import 'package:intl/intl.dart';
 
+import '../../jsons/admin_scaffold.dart'; // Mistake? No, file is in widgets/admin_scaffold.dart
+import '../../widgets/admin_scaffold.dart';
+
 class TicketDetailsScreen extends StatefulWidget {
   final OutPassModel ticket;
 
@@ -40,31 +43,28 @@ class _TicketDetailsScreenState extends State<TicketDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final ticket = widget.ticket;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text("Ticket Details"),
-        flexibleSpace: Container(decoration: BoxDecoration(gradient: AppTheme.primaryGradient)),
-      ),
+    return AdminScaffold(
+      title: "Ticket Details",
       body: SingleChildScrollView(
         padding: EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // User Details Section
-            Text("User Information", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
-            SizedBox(height: 10),
-            
-            if (_isLoadingUser) 
-              Center(child: CircularProgressIndicator())
-            else if (_user == null)
-              Text("User not found (ID: ${ticket.uid})", style: TextStyle(color: Colors.red))
-            else 
-              Card(
-                elevation: 4,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                child: Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Row(
+        child: Card(
+          elevation: 4, 
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // User Details Section
+                Text("User Information", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
+                SizedBox(height: 10),
+                
+                if (_isLoadingUser) 
+                  Center(child: CircularProgressIndicator())
+                else if (_user == null)
+                  Text("User not found (ID: ${ticket.uid})", style: TextStyle(color: Colors.red))
+                else 
+                  Row(
                     children: [
                        CircleAvatar(
                          radius: 30,
@@ -85,66 +85,66 @@ class _TicketDetailsScreenState extends State<TicketDetailsScreen> {
                        )
                     ],
                   ),
+
+                Divider(height: 40),
+
+                // Ticket Details Section
+                Text("Ticket Information", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
+                SizedBox(height: 10),
+                _buildDetailRow(Icons.confirmation_number, "Ticket ID", ticket.id),
+                _buildDetailRow(Icons.place, "Destination", ticket.destination),
+                _buildDetailRow(Icons.info_outline, "Purpose", ticket.purpose),
+                _buildDetailRow(Icons.calendar_today, "Created At", DateFormat('dd MMM yyyy, hh:mm a').format(ticket.createdAt.toDate())),
+                _buildDetailRow(Icons.timer, "Expected Return", ticket.expectedReturnTime != null ? DateFormat('dd MMM yyyy, hh:mm a').format(ticket.expectedReturnTime!.toDate()) : "N/A"),
+                
+                SizedBox(height: 20),
+                Text("Current Status:", style: TextStyle(fontWeight: FontWeight.bold)),
+                Container(
+                  margin: EdgeInsets.only(top: 8),
+                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: _getStatusColor(ticket.status),
+                    borderRadius: BorderRadius.circular(20)
+                  ),
+                  child: Text(ticket.status.toUpperCase(), style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
-              ),
 
-            Divider(height: 40),
+                Divider(height: 40),
+                
+                // Gadgets
+                if (ticket.gadgets.isNotEmpty) ...[
+                   Text("Gadgets Declared", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
+                   SizedBox(height: 10),
+                   ...ticket.gadgets.map((g) => ListTile(
+                     leading: Icon(Icons.laptop),
+                     title: Text(g['brand'] ?? 'Unknown Device'),
+                     subtitle: Text(g['serial'] ?? 'No Serial'),
+                     contentPadding: EdgeInsets.zero,
+                   )).toList(),
+                   Divider(height: 40),
+                ],
 
-            // Ticket Details Section
-            Text("Ticket Information", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
-            SizedBox(height: 10),
-            _buildDetailRow(Icons.confirmation_number, "Ticket ID", ticket.id),
-            _buildDetailRow(Icons.place, "Destination", ticket.destination),
-            _buildDetailRow(Icons.info_outline, "Purpose", ticket.purpose),
-            _buildDetailRow(Icons.calendar_today, "Created At", DateFormat('dd MMM yyyy, hh:mm a').format(ticket.createdAt.toDate())),
-            _buildDetailRow(Icons.timer, "Expected Return", ticket.expectedReturnTime != null ? DateFormat('dd MMM yyyy, hh:mm a').format(ticket.expectedReturnTime!.toDate()) : "N/A"),
-            
-            SizedBox(height: 20),
-            Text("Current Status:", style: TextStyle(fontWeight: FontWeight.bold)),
-            Container(
-              margin: EdgeInsets.only(top: 8),
-              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: _getStatusColor(ticket.status),
-                borderRadius: BorderRadius.circular(20)
-              ),
-              child: Text(ticket.status.toUpperCase(), style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                // Timeline/Logs
+                Text("Activity Logs", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
+                SizedBox(height: 10),
+                ListView(
+                  shrinkWrap: true,
+                  physics: NeverScrollableScrollPhysics(),
+                  children: ticket.logs.entries.map((entry) {
+                     final val = entry.value as Map<String, dynamic>;
+                     final timestamp = val['time'] as Timestamp;
+                     return ListTile(
+                       leading: Icon(Icons.check_circle_outline, color: Colors.green),
+                       title: Text(_formatLogKey(entry.key)),
+                       subtitle: Text("Guard/Admin: ${val['guardId'] ?? val['adminId'] ?? 'System'}"),
+                       trailing: Text(DateFormat('hh:mm a').format(timestamp.toDate())),
+                       contentPadding: EdgeInsets.zero,
+                     );
+                  }).toList(),
+                )
+              ],
             ),
-
-            Divider(height: 40),
-            
-            // Gadgets
-            if (ticket.gadgets.isNotEmpty) ...[
-               Text("Gadgets Declared", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
-               SizedBox(height: 10),
-               ...ticket.gadgets.map((g) => ListTile(
-                 leading: Icon(Icons.laptop),
-                 title: Text(g['brand'] ?? 'Unknown Device'),
-                 subtitle: Text(g['serial'] ?? 'No Serial'),
-                 contentPadding: EdgeInsets.zero,
-               )).toList(),
-               Divider(height: 40),
-            ],
-
-            // Timeline/Logs
-            Text("Activity Logs", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
-            SizedBox(height: 10),
-            ListView(
-              shrinkWrap: true,
-              physics: NeverScrollableScrollPhysics(),
-              children: ticket.logs.entries.map((entry) {
-                 final val = entry.value as Map<String, dynamic>;
-                 final timestamp = val['time'] as Timestamp;
-                 return ListTile(
-                   leading: Icon(Icons.check_circle_outline, color: Colors.green),
-                   title: Text(_formatLogKey(entry.key)),
-                   subtitle: Text("Guard/Admin: ${val['guardId'] ?? val['adminId'] ?? 'System'}"),
-                   trailing: Text(DateFormat('hh:mm a').format(timestamp.toDate())),
-                   contentPadding: EdgeInsets.zero,
-                 );
-              }).toList(),
-            )
-          ],
+          ),
         ),
       ),
     );

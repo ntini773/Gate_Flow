@@ -6,6 +6,8 @@ import '../../models/out_pass_model.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 
+import '../../widgets/admin_scaffold.dart';
+
 class TicketAnalyticsScreen extends StatefulWidget {
   @override
   _TicketAnalyticsScreenState createState() => _TicketAnalyticsScreenState();
@@ -16,13 +18,8 @@ class _TicketAnalyticsScreenState extends State<TicketAnalyticsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text("Ticket Analytics & Management", style: TextStyle(color: Colors.black)),
-        backgroundColor: Colors.white,
-        iconTheme: IconThemeData(color: Colors.black),
-        elevation: 0,
-      ),
+    return AdminScaffold(
+      title: "Ticket Analytics",
       body: StreamBuilder<List<OutPassModel>>(
         stream: _db.getAllPasses(),
         builder: (context, snapshot) {
@@ -46,7 +43,7 @@ class _TicketAnalyticsScreenState extends State<TicketAnalyticsScreen> {
           final int closedToday = ticketsToday.where((p) => p.status == 'returned_to_hostel').length;
 
           return SingleChildScrollView(
-            padding: EdgeInsets.all(16),
+            padding: EdgeInsets.symmetric(vertical: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

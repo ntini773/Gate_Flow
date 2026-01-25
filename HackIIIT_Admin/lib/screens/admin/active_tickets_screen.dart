@@ -5,7 +5,7 @@ import '../../models/out_pass_model.dart';
 import '../../models/user_model.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
-import '../../theme/app_theme.dart';
+import '../../widgets/admin_scaffold.dart';
 import 'ticket_details_screen.dart';
 
 class ActiveTicketsScreen extends StatefulWidget {
@@ -19,16 +19,13 @@ class _ActiveTicketsScreenState extends State<ActiveTicketsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text("Active (Unclosed) Tickets"),
-        flexibleSpace: Container(decoration: BoxDecoration(gradient: AppTheme.primaryGradient)),
-      ),
+    return AdminScaffold(
+      title: "Active Tickets",
       body: Column(
         children: [
           // Search Bar
           Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.symmetric(vertical: 16.0),
             child: TextField(
               decoration: InputDecoration(
                 hintText: "Search Name, Ticket ID or Destination...",
@@ -85,7 +82,7 @@ class _ActiveTicketsScreenState extends State<ActiveTicketsScreen> {
                      }
 
                      return ListView.builder(
-                       padding: EdgeInsets.symmetric(horizontal: 16),
+                       padding: EdgeInsets.zero,
                        itemCount: filteredPasses.length,
                        itemBuilder: (context, index) {
                          final pass = filteredPasses[index];

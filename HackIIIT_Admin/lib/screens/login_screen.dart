@@ -92,22 +92,22 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
           
-          SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text("Don't have an account?", style: TextStyle(color: Colors.white70)),
-              TextButton(
-                onPressed: () {
-                  Navigator.push(
-                    context, 
-                    MaterialPageRoute(builder: (_) => SignupScreen())
-                  );
-                }, 
-                child: Text("Sign Up", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-              ),
-            ],
-          ),
+        //   SizedBox(height: 20),
+        //   Row(
+        //     mainAxisAlignment: MainAxisAlignment.center,
+        //     children: [
+        //       Text("Don't have an account?", style: TextStyle(color: Colors.white70)),
+        //       TextButton(
+        //         onPressed: () {
+        //           Navigator.push(
+        //             context, 
+        //             MaterialPageRoute(builder: (_) => SignupScreen())
+        //           );
+        //         }, 
+        //         child: Text("Sign Up", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        //       ),
+        //     ],
+        //   ),
         ],
       ),
     );

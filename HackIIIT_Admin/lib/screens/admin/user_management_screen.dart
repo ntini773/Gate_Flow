@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/database_service.dart';
 import '../../models/user_model.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/admin_scaffold.dart';
 import 'add_user_screen.dart';
 
 class UserManagementScreen extends StatefulWidget {
@@ -16,11 +17,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text("User Management"),
-        flexibleSpace: Container(decoration: BoxDecoration(gradient: AppTheme.primaryGradient)),
-      ),
+    return AdminScaffold(
+      title: "User Management",
       floatingActionButton: FloatingActionButton(
         child: Icon(Icons.add),
         tooltip: "Add New User",
@@ -61,11 +59,14 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                 }).toList();
 
                 return ListView.builder(
+                  padding: EdgeInsets.zero, // Remove top padding as header handles it
                   itemCount: users.length,
                   itemBuilder: (context, index) {
                     final user = users[index];
                     return Card(
-                      margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      margin: EdgeInsets.symmetric(horizontal: 0, vertical: 8), // Adjusted margins
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       child: ListTile(
                         leading: CircleAvatar(
                           backgroundImage: user.photoUrl.isNotEmpty ? NetworkImage(user.photoUrl) : null,
@@ -92,7 +93,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                             ),
                             PopupMenuItem(
                               value: 'upload_photo',
-                              child: Text("Upload Photo"), // Placeholder for now
+                              child: Text("Upload Photo"), 
                             ),
                           ],
                         ),

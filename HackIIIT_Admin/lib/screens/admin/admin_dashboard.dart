@@ -61,14 +61,6 @@ class AdminDashboard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      IconButton(
-                        icon: Container(
-                          padding: EdgeInsets.all(8),
-                          decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), shape: BoxShape.circle),
-                          child: Icon(Icons.logout, color: Colors.white, size: 20),
-                        ),
-                        onPressed: () => authProvider.signOut(),
-                      )
                     ],
                   ),
                   
@@ -118,25 +110,19 @@ class AdminDashboard extends StatelessWidget {
                            iconColor: Color(0xFF9C27B0),
                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TicketAnalyticsScreen()))
                          ),
+                         _buildModernCard(
+                           context, 
+                           title: "Logout", 
+                           subtitle: "Sign Out", 
+                           icon: Icons.logout_rounded, 
+                           color: Color(0xFFFFEBEE), // Light Red
+                           iconColor: Colors.red,
+                           onTap: () => authProvider.signOut()
+                         ),
                        ],
                      ),
                   ),
                   
-                  // 4. Logout Button (Bottom) - Keeping as requested previously
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        surfaceTintColor: Colors.white,
-                        elevation: 4,
-                        padding: EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      ),
-                      onPressed: () => authProvider.signOut(),
-                      child: Text("LOGOUT", style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-                    ),
-                  ),
                   SizedBox(height: 20),
                 ],
               ),
