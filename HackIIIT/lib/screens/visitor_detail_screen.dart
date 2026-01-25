@@ -4,9 +4,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import '../models/visitor_pass_model.dart';
 import '../services/database_service.dart';
+import '../theme/app_theme.dart';
 
 class VisitorDetailScreen extends StatefulWidget {
-  final VisitorPassModel pass; // Contains ID
+  final VisitorPassModel pass;
 
   const VisitorDetailScreen({Key? key, required this.pass}) : super(key: key);
 
@@ -18,104 +19,80 @@ class _VisitorDetailScreenState extends State<VisitorDetailScreen> {
   final DatabaseService _db = DatabaseService();
   bool _isLoading = false;
 
-  // Extend validity logic remains mostly same but uses the stream data
   Future<void> _extendValidity(VisitorPassModel currentPass) async {
     TextEditingController _hoursCtrl = TextEditingController(text: "1");
 
     await showDialog(
       context: context,
-      builder:
-          (context) => AlertDialog(
-            title: Text("Extend Validity"),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text("Add extra hours to the current expiry time."),
-                TextField(
-                  controller: _hoursCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: "Hours",
-                    suffixText: "hr",
-                  ),
-                ),
-              ],
+      builder: (context) => AlertDialog(
+        title: Text("Extend Validity"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text("Add extra hours to the current expiry time."),
+             SizedBox(height: 10),
+            TextField(
+              controller: _hoursCtrl,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: "Hours",
+                suffixText: "hr",
+                border: OutlineInputBorder(),
+              ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text("Cancel"),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  int hours = int.tryParse(_hoursCtrl.text) ?? 0;
-                  if (hours > 0) {
-                    Navigator.pop(context); // Close dialog
-                    setState(() => _isLoading = true);
-                    try {
-                      await _db.extendVisitorPassValidity(currentPass.id, hours);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text("Validity Extented")),
-                      );
-                      // Stream will update UI automatically
-                    } catch (e) {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text("Error: $e")));
-                    } finally {
-                      if (mounted) setState(() => _isLoading = false);
-                    }
-                  }
-                },
-                child: Text("Extend"),
-              ),
-            ],
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text("Cancel")),
+          ElevatedButton(
+            onPressed: () async {
+              int hours = int.tryParse(_hoursCtrl.text) ?? 0;
+              if (hours > 0) {
+                Navigator.pop(context);
+                setState(() => _isLoading = true);
+                try {
+                  await _db.extendVisitorPassValidity(currentPass.id, hours);
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Validity Extended")));
+                } catch (e) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
+                } finally {
+                  if (mounted) setState(() => _isLoading = false);
+                }
+              }
+            },
+            child: Text("Extend"),
           ),
+        ],
+      ),
     );
   }
 
   Future<void> _cancelPass(String passId) async {
-    bool confirm =
-        await showDialog(
-          context: context,
-          builder:
-              (context) => AlertDialog(
-                title: Text("Cancel Pass"),
-                content: Text(
-                  "Are you sure you want to cancel this visitor pass?",
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: Text("No"),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: Text(
-                      "Yes, Cancel",
-                      style: TextStyle(color: Colors.red),
-                    ),
-                  ),
-                ],
-              ),
-        ) ??
-        false;
+    bool confirm = await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text("Cancel Pass"),
+        content: Text("Are you sure you want to cancel this visitor pass?"),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text("No")),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text("Yes, Cancel", style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    ) ?? false;
 
     if (confirm) {
       setState(() => _isLoading = true);
       try {
         await _db.cancelVisitorPass(passId);
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text("Pass Cancelled")));
-          Navigator.pop(context); // Go back to dashboard
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Pass Cancelled")));
+          Navigator.pop(context);
         }
       } catch (e) {
-        if (mounted)
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text("Error: $e")));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
       } finally {
         if (mounted) setState(() => _isLoading = false);
       }
@@ -124,191 +101,169 @@ class _VisitorDetailScreenState extends State<VisitorDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Listen to live updates of the pass
     return StreamBuilder<DocumentSnapshot>(
       stream: FirebaseFirestore.instance.collection('visitor_passes').doc(widget.pass.id).snapshots(),
       builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Scaffold(appBar: AppBar(title: Text("Error")), body: Center(child: Text("Something went wrong")));
-        }
+        if (snapshot.hasError) return Scaffold(appBar: AppBar(title: Text("Error")), body: Center(child: Text("Something went wrong")));
         
-        // Use widget.pass as placeholder while loading or if data matches
         VisitorPassModel pass = widget.pass;
-
         if (snapshot.hasData && snapshot.data != null && snapshot.data!.exists) {
            pass = VisitorPassModel.fromSnapshot(snapshot.data!);
         }
 
-        // Format dates
-        final dateFormat = DateFormat('MMM d, yyyy h:mm a');
+        final dateFormat = DateFormat('MMM d, h:mm a');
         final pEntry = dateFormat.format(pass.plannedEntryTime.toDate());
         final expiry = dateFormat.format(pass.validityExpiryTime.toDate());
 
-        // Status Logic
         Color statusColor = Colors.grey;
-        if (pass.status == 'created')
-          statusColor = Colors.blue;
-        else if (pass.status == 'checked_in')
-          statusColor = Colors.green;
-        else if (pass.status == 'expired')
-          statusColor = Colors.red;
-        else if (pass.status == 'cancelled')
-          statusColor = Colors.red;
+        String statusText = pass.status.toUpperCase();
+        if (pass.status == 'created') { statusColor = Colors.blue; statusText = "VALID PASS"; }
+        else if (pass.status == 'checked_in') { statusColor = Colors.green; statusText = "CHECKED IN"; }
+        else if (pass.status == 'checked_out') { statusColor = Colors.purple; statusText = "CHECKED OUT"; }
+        else if (pass.status == 'expired') { statusColor = Colors.orange; statusText = "EXPIRED"; }
+        else if (pass.status == 'cancelled') { statusColor = Colors.red; statusText = "CANCELLED"; }
 
         return Scaffold(
-          appBar: AppBar(title: Text("Pass Details")),
-          body: SingleChildScrollView(
-            padding: EdgeInsets.all(16),
-            child: Column(
-              children: [
-                // QR Code Center
-                if (pass.status != 'cancelled') ...[
-                  QrImageView(
-                    data: pass.id,
-                    version: QrVersions.auto,
-                    size: 250.0,
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    "ID: ${pass.id}",
-                    style: TextStyle(color: Colors.grey, fontSize: 12),
-                  ),
-                ] else
-                  Column(
-                    children: [
-                      Icon(Icons.cancel, size: 100, color: Colors.grey[300]),
-                      Text(
-                        "CANCELLED",
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.red,
-                        ),
+          body: Container(
+            decoration: BoxDecoration(gradient: AppTheme.sunsetGradient),
+            child: Scaffold(
+              backgroundColor: Colors.transparent,
+              appBar: AppBar(
+                title: Text("Digital Ticket"),
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                centerTitle: true,
+              ),
+              body: SingleChildScrollView(
+                padding: EdgeInsets.all(24),
+                child: Column(
+                  children: [
+                    // Ticket Container
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(color: Colors.black26, blurRadius: 20, offset: Offset(0, 10))
+                        ],
                       ),
-                    ],
-                  ),
-
-                SizedBox(height: 24),
-
-                // Info Card
-                Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          pass.visitorName,
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
+                      child: Column(
+                        children: [
+                          // Header Section
+                          Container(
+                            padding: EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: statusColor.withOpacity(0.1),
+                              borderRadius: BorderRadius.only(topLeft: Radius.circular(24), topRight: Radius.circular(24)),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text("VISITOR PASS", style: TextStyle(color: statusColor, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+                                Container(
+                                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(color: statusColor, borderRadius: BorderRadius.circular(20)),
+                                  child: Text(statusText, style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                                )
+                              ],
+                            ),
                           ),
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(pass.visitorPhone),
-                            Chip(
-                              label: Text("${pass.visitorCount} Person(s)"),
-                              backgroundColor: Colors.blue.withOpacity(0.1),
-                              labelStyle: TextStyle(color: Colors.blue),
+                          
+                          Padding(
+                            padding: const EdgeInsets.all(24.0),
+                            child: Column(
+                              children: [
+                                 // QR Code
+                                if (pass.status != 'cancelled') 
+                                  QrImageView(data: pass.id, version: QrVersions.auto, size: 200.0)
+                                else
+                                  Icon(Icons.cancel_presentation, size: 150, color: Colors.grey[300]),
+                                
+                                SizedBox(height: 10),
+                                Text("ID: ${pass.id.substring(0, 8)}...", style: TextStyle(color: Colors.grey[400],fontFamily: 'monospace')),
+                                SizedBox(height: 20),
+                                Divider(color: Colors.grey[300], thickness: 1, indent: 20, endIndent: 20),
+                                SizedBox(height: 20),
+
+                                Text(pass.visitorName, style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+                                Text(pass.visitorPhone, style: TextStyle(fontSize: 16, color: Colors.grey), textAlign: TextAlign.center),
+                                
+                                SizedBox(height: 20),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                  children: [
+                                    _ticketInfo("Visitors", "${pass.visitorCount}"),
+                                    _ticketInfo("Duration", "${pass.estimatedDurationHours} hr"),
+                                  ],
+                                ),
+                                SizedBox(height: 20),
+                                _ticketInfoFull("Purpose", pass.visitPurpose),
+                                SizedBox(height: 16),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    _ticketInfo("Planned Entry", pEntry),
+                                    _ticketInfo("Valid Until", expiry),
+                                  ],
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                        Divider(),
-                        SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              "Status:",
-                              style: TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            Text(
-                              pass.status.toUpperCase(),
-                              style: TextStyle(
-                                color: statusColor,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 12),
-                        Text("Purpose: ${pass.visitPurpose}"),
-                        SizedBox(height: 12),
-                        Text("Planned Entry: $pEntry"),
-                        SizedBox(height: 12),
-                        Text(
-                          "Valid Until: $expiry",
-                          style: TextStyle(color: Colors.red),
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    SizedBox(height: 30),
+
+                    // Actions
+                    if (pass.status == 'created' || pass.status == 'checked_in')
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: AppTheme.primaryDark,
+                          padding: EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))
+                        ),
+                        icon: Icon(Icons.timer),
+                        label: Text("Extend Validity"),
+                        onPressed: _isLoading ? null : () => _extendValidity(pass),
+                      ),
+                    
+                    if (pass.status == 'created') ...[
+                      SizedBox(height: 16),
+                      TextButton.icon(
+                        style: TextButton.styleFrom(foregroundColor: Colors.white70),
+                        icon: Icon(Icons.cancel),
+                        label: Text("Cancel Pass"),
+                        onPressed: _isLoading ? null : () => _cancelPass(pass.id),
+                      )
+                    ]
+                  ],
                 ),
-                SizedBox(height: 20),
-
-                // Actions
-                if (pass.status == 'created' || pass.status == 'checked_in') ...[
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      icon: Icon(Icons.timer),
-                      label: Text("Extend Validity"),
-                      onPressed: _isLoading ? null : () => _extendValidity(pass),
-                      style: ElevatedButton.styleFrom(padding: EdgeInsets.all(16)),
-                    ),
-                  ),
-                  SizedBox(height: 12),
-                ],
-
-                // Cancel Button (Only if still 'created')
-                if (pass.status == 'created')
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      icon: Icon(Icons.cancel, color: Colors.red),
-                      label: Text(
-                        "Cancel Pass",
-                        style: TextStyle(color: Colors.red),
-                      ),
-                      onPressed: _isLoading ? null : () => _cancelPass(pass.id),
-                      style: OutlinedButton.styleFrom(
-                        padding: EdgeInsets.all(16),
-                        side: BorderSide(color: Colors.red),
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
         );
-      }
+      },
     );
   }
-}
 
-// Extension to help with copyWith if not in model yet, but I'll patch it in model if needed or inline it manually.
-// Wait, VisitorPassModel doesn't have copyWith. I'll just manual construct for now to be safe.
-extension VisitorPassModelExt on VisitorPassModel {
-  VisitorPassModel copyWith({
-    int? estimatedDurationHours,
-    Timestamp? validityExpiryTime,
-  }) {
-    return VisitorPassModel(
-      id: this.id,
-      studentUid: this.studentUid,
-      visitorName: this.visitorName,
-      visitorPhone: this.visitorPhone,
-      visitPurpose: this.visitPurpose,
-      plannedEntryTime: this.plannedEntryTime,
-      estimatedDurationHours:
-          estimatedDurationHours ?? this.estimatedDurationHours,
-      validityExpiryTime: validityExpiryTime ?? this.validityExpiryTime,
-      status: this.status,
-      logs: this.logs,
-      createdAt: this.createdAt,
-      visitorCount: this.visitorCount,
+  Widget _ticketInfo(String label, String value) {
+    return Column(
+      children: [
+        Text(label.toUpperCase(), style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold)),
+        SizedBox(height: 4),
+        Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+      ],
+    );
+  }
+
+  Widget _ticketInfoFull(String label, String value, {bool isRed = false}) {
+    return Column(
+      children: [
+        Text(label.toUpperCase(), style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold)),
+        SizedBox(height: 4),
+        Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isRed ? Colors.red : Colors.black)),
+      ],
     );
   }
 }

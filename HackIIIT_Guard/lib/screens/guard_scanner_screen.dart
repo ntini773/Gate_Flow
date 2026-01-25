@@ -7,6 +7,7 @@ import 'package:provider/provider.dart'; // Added
 import '../models/out_pass_model.dart';
 import '../models/visitor_pass_model.dart';
 import '../models/user_model.dart';
+import '../theme/app_theme.dart';
 
 class GuardScannerScreen extends StatefulWidget {
   // Pass the location of this guard (hostel or main_gate)
@@ -47,7 +48,13 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
           if (pass != null) {
              _showActionDialog(pass);
           } else {
-             _showError("Invalid Student Pass");
+             // Check if it is a visitor pass
+             VisitorPassModel? vPass = await _db.getVisitorPass(code);
+             if (vPass != null) {
+               _showErrorAndRedirect("Warning: Visitor Pass scanned in Student Mode! Redirecting...");
+             } else {
+               _showError("Invalid Student Pass");
+             }
           }
         } else {
           // --- Visitor Pass Logic ---
@@ -55,11 +62,32 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
           if (pass != null) {
             _showVisitorActionDialog(pass);
           } else {
-            _showError("Invalid Visitor Pass");
+             // Check if it is a student pass
+             OutPassModel? sPass = await _db.getPass(code);
+             if (sPass != null) {
+               _showErrorAndRedirect("Warning: Student Pass scanned in Visitor Mode! Redirecting...");
+             } else {
+               _showError("Invalid Visitor Pass");
+             }
           }
         }
       }
     }
+  }
+
+  void _showErrorAndRedirect(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
+        duration: Duration(seconds: 2),
+      ),
+    );
+    Future.delayed(Duration(seconds: 2), () {
+       if (mounted) {
+         Navigator.pop(context); // Go back to Dashboard
+       }
+    });
   }
 
   void _showError(String message) {
@@ -68,6 +96,7 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
     );
     Future.delayed(Duration(seconds: 2), () {
        if (mounted) setState(() => _isScanning = true);
+       cameraController.start();
     });
   }
 
@@ -229,7 +258,11 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Guard Scanner (${widget.scanMode.toUpperCase()})")),
+      backgroundColor: AppTheme.backgroundLight,
+      appBar: AppBar(
+        title: Text("Guard Scanner (${widget.scanMode.toUpperCase()})"),
+        flexibleSpace: Container(decoration: BoxDecoration(gradient: AppTheme.sunsetGradient)),
+      ),
       body: MobileScanner(
         controller: cameraController,
         onDetect: _onDetect,
@@ -280,22 +313,23 @@ class StudentVerificationPage extends StatelessWidget {
             // Header Card
             Card(
               elevation: 4,
-              color: Colors.blue[50],
+              color: AppTheme.surfaceWhite,
+              shadowColor: AppTheme.primaryDark.withOpacity(0.1),
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   children: [
                     CircleAvatar(
-                      radius: 120, // Significantly larger
-                      backgroundColor: Colors.grey[300],
+                      radius: 80, 
+                      backgroundColor: AppTheme.primaryLight.withOpacity(0.1),
                       backgroundImage: user.photoUrl.isNotEmpty ? NetworkImage(user.photoUrl) : null,
                       child: user.photoUrl.isEmpty 
-                          ? Icon(Icons.person, size: 150, color: Colors.grey[700]) 
+                          ? Icon(Icons.person, size: 80, color: AppTheme.primaryDark) 
                           : null,
                     ),
                     SizedBox(height: 16),
-                    Text(user.name, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+                    Text(user.name, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.primaryDark), textAlign: TextAlign.center),
                     SizedBox(height: 4),
                     Text(user.rollNo, style: TextStyle(fontSize: 20, color: Colors.grey[700]), textAlign: TextAlign.center),
                   ],
@@ -422,14 +456,15 @@ class VisitorVerificationPage extends StatelessWidget {
             // Visitor Header
              Card(
               elevation: 4,
-              color: Colors.orange[50],
+              color: Colors.white,
+              shadowColor: AppTheme.accentSecondary.withOpacity(0.2),
               child: Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(20.0),
                 child: Row(
                   children: [
                     CircleAvatar(
                       radius: 30,
-                      backgroundColor: Colors.orange,
+                      backgroundColor: AppTheme.accentSecondary,
                       child: Icon(Icons.person, color: Colors.white, size: 30),
                     ),
                     SizedBox(width: 16),
@@ -437,7 +472,7 @@ class VisitorVerificationPage extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(pass.visitorName, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                          Text(pass.visitorName, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.primaryDark)),
                           Text(pass.visitorPhone, style: TextStyle(fontSize: 18, color: Colors.grey[700])),
                         ],
                       ),

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import '../models/out_pass_model.dart';
 import '../models/visitor_pass_model.dart';
 import '../services/database_service.dart';
-import '../providers/auth_provider.dart'; // Import AppAuthProvider
+import '../providers/auth_provider.dart';
+import '../theme/app_theme.dart';
 
 class PassHistoryScreen extends StatefulWidget {
   @override
@@ -20,25 +20,31 @@ class _PassHistoryScreenState extends State<PassHistoryScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
+        backgroundColor: AppTheme.backgroundLight,
         appBar: AppBar(
           title: Text("Ticket History"),
+          flexibleSpace: Container(decoration: BoxDecoration(gradient: AppTheme.sunsetGradient)),
           bottom: TabBar(
+            indicatorColor: AppTheme.accentSecondary,
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.white60,
+            indicatorWeight: 3,
             tabs: [Tab(text: "Leave History"), Tab(text: "Visitor History")],
           ),
         ),
         body: Column(
           children: [
-            // Filter Chips - Shared for now, or could be per tab if state was distributed
+            // Filter Chips
             Container(
-              padding: EdgeInsets.symmetric(vertical: 10),
-              color: Colors.grey[100],
+              padding: EdgeInsets.symmetric(vertical: 12),
+              color: Colors.white,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   _buildFilterChip("All"),
-                  SizedBox(width: 10),
+                  SizedBox(width: 12),
                   _buildFilterChip("Active"),
-                  SizedBox(width: 10),
+                  SizedBox(width: 12),
                   _buildFilterChip("Completed"),
                 ],
               ),
@@ -65,7 +71,14 @@ class _PassHistoryScreenState extends State<PassHistoryScreen> {
       onSelected: (bool selected) {
         if (selected) setState(() => _filter = label);
       },
-      selectedColor: Colors.blue.withOpacity(0.2),
+      selectedColor: AppTheme.accentPrimary.withOpacity(0.1),
+      backgroundColor: Colors.grey[100],
+      labelStyle: TextStyle(
+        color: isSelected ? AppTheme.accentPrimary : Colors.grey[600],
+        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+      ),
+      side: isSelected ? BorderSide(color: AppTheme.accentPrimary) : BorderSide.none,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     );
   }
 }
@@ -105,10 +118,17 @@ class _LeaveHistoryTab extends StatelessWidget {
             }).toList();
 
         if (filteredPasses.isEmpty)
-          return Center(child: Text("No records found"));
+          return Center(child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.history_toggle_off, size: 60, color: Colors.grey[300]),
+              SizedBox(height: 10),
+              Text("No records found", style: TextStyle(color: Colors.grey)),
+            ],
+          ));
 
         return ListView.builder(
-          padding: EdgeInsets.all(8),
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           itemCount: filteredPasses.length,
           itemBuilder:
               (context, index) => _buildPassCard(filteredPasses[index]),
@@ -119,7 +139,7 @@ class _LeaveHistoryTab extends StatelessWidget {
 
   Widget _buildPassCard(OutPassModel pass) {
     final dateStr = DateFormat(
-      'MMM d, y h:mm a',
+      'MMM d, h:mm a',
     ).format(pass.createdAt.toDate());
     IconData icon = Icons.receipt;
     Color color = Colors.grey;
@@ -145,26 +165,37 @@ class _LeaveHistoryTab extends StatelessWidget {
     }
 
     return Card(
-      elevation: 2,
-      margin: EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+      margin: EdgeInsets.only(bottom: 12),
       child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: color.withOpacity(0.1),
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: Container(
+          padding: EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.1),
+            shape: BoxShape.circle,
+          ),
           child: Icon(icon, color: color),
         ),
         title: Text(
           pass.destination.isNotEmpty
               ? pass.destination
               : "Unknown Destination",
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
-        subtitle: Text(
-          "ID: ${pass.id}\n$dateStr",
-          style: TextStyle(fontSize: 12),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4.0),
+          child: Text(
+            "$dateStr\nID: ...${pass.id.substring(pass.id.length - 6)}",
+            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+          ),
         ),
-        isThreeLine: true,
-        trailing: Chip(
-          label: Text(
+        trailing: Container(
+          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
             pass.status.toUpperCase().replaceAll('_', ' '),
             style: TextStyle(
               fontSize: 10,
@@ -172,7 +203,6 @@ class _LeaveHistoryTab extends StatelessWidget {
               color: color,
             ),
           ),
-          backgroundColor: color.withOpacity(0.1),
         ),
       ),
     );
@@ -215,10 +245,17 @@ class _VisitorHistoryTab extends StatelessWidget {
             }).toList();
 
         if (filteredPasses.isEmpty)
-          return Center(child: Text("No records found"));
+          return Center(child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.history_toggle_off, size: 60, color: Colors.grey[300]),
+              SizedBox(height: 10),
+              Text("No records found", style: TextStyle(color: Colors.grey)),
+            ],
+          ));
 
         return ListView.builder(
-          padding: EdgeInsets.all(8),
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           itemCount: filteredPasses.length,
           itemBuilder:
               (context, index) => _buildVisitorCard(filteredPasses[index]),
@@ -229,7 +266,7 @@ class _VisitorHistoryTab extends StatelessWidget {
 
   Widget _buildVisitorCard(VisitorPassModel pass) {
     final dateStr = DateFormat(
-      'MMM d, y h:mm a',
+      'MMM d, h:mm a',
     ).format(pass.createdAt.toDate());
     IconData icon = Icons.people;
     Color color = Colors.grey;
@@ -252,24 +289,35 @@ class _VisitorHistoryTab extends StatelessWidget {
     }
 
     return Card(
-      elevation: 2,
-      margin: EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+      margin: EdgeInsets.only(bottom: 12),
       child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: color.withOpacity(0.1),
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: Container(
+          padding: EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.1),
+            shape: BoxShape.circle,
+          ),
           child: Icon(icon, color: color),
         ),
         title: Text(
           pass.visitorName,
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
-        subtitle: Text(
-          "Ph: ${pass.visitorPhone}\nCount: ${pass.visitorCount} | $dateStr",
-          style: TextStyle(fontSize: 12),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4.0),
+          child: Text(
+            "Ph: ${pass.visitorPhone}\nCount: ${pass.visitorCount} | $dateStr",
+            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+          ),
         ),
-        isThreeLine: true,
-        trailing: Chip(
-          label: Text(
+        trailing: Container(
+          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
             pass.status.toUpperCase().replaceAll('_', ' '),
             style: TextStyle(
               fontSize: 10,
@@ -277,7 +325,6 @@ class _VisitorHistoryTab extends StatelessWidget {
               color: color,
             ),
           ),
-          backgroundColor: color.withOpacity(0.1),
         ),
       ),
     );

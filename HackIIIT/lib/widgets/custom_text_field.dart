@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 class CustomTextField extends StatelessWidget {
   final TextEditingController controller;
@@ -27,7 +27,7 @@ class CustomTextField extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: AppTheme.primaryDark.withOpacity(0.08),
             blurRadius: 10,
             offset: Offset(0, 5),
           ),
@@ -42,7 +42,7 @@ class CustomTextField extends StatelessWidget {
         decoration: InputDecoration(
           hintText: label,
           hintStyle: TextStyle(color: Colors.grey[400]),
-          prefixIcon: Icon(icon, color: Color(0xFF6E45E2)),
+          prefixIcon: Icon(icon, color: AppTheme.primaryDark),
           border: InputBorder.none,
           contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         ),

@@ -7,6 +7,8 @@ import '../widgets/auth_background.dart';
 import '../widgets/custom_text_field.dart';
 import 'signup_screen.dart';
 
+import '../theme/app_theme.dart';
+
 class LoginScreen extends StatefulWidget {
   @override
   _LoginScreenState createState() => _LoginScreenState();
@@ -66,12 +68,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   width: double.infinity,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    gradient: LinearGradient(
-                      colors: [Color(0xFF6E45E2), Color(0xFF88D3CE)],
-                    ),
+                    gradient: AppTheme.accentGradient,
                     boxShadow: [
                       BoxShadow(
-                        color: Color(0xFF6E45E2).withOpacity(0.3),
+                        color: AppTheme.accentPrimary.withOpacity(0.3),
                         blurRadius: 10,
                         offset: Offset(0, 5),
                       ),

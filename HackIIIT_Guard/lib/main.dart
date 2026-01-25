@@ -9,6 +9,8 @@ import 'widgets/splash_screen.dart';
 import 'widgets/error_screen.dart';
 import 'firebase_options.dart';
 
+import 'theme/app_theme.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
@@ -28,10 +30,7 @@ class MyApp extends StatelessWidget {
       ],
       child: MaterialApp(
         title: 'Guard App',
-        theme: ThemeData(
-          primarySwatch: Colors.blueGrey,
-          scaffoldBackgroundColor: Colors.grey[200],
-        ),
+        theme: AppTheme.lightTheme,
         home: AuthWrapper(),
       ),
     );
@@ -99,47 +98,56 @@ class GuardDashboard extends StatelessWidget {
     final authProvider = Provider.of<AppAuthProvider>(context, listen: false);
     
     return Scaffold(
+      backgroundColor: AppTheme.backgroundLight,
       appBar: AppBar(
         title: Text("Guard Dashboard"),
-        backgroundColor: Colors.blueGrey[800],
-        foregroundColor: Colors.white,
+        flexibleSpace: Container(decoration: BoxDecoration(gradient: AppTheme.sunsetGradient)),
+        elevation: 4,
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildDashboardButton(
-                context, 
-                "Hostel Mode", 
-                Icons.apartment, 
-                Colors.indigo,
-                () => Navigator.push(context, MaterialPageRoute(builder: (_) => GuardScannerScreen(location: 'hostel')))
-              ),
-              SizedBox(height: 20),
-
-              _buildDashboardButton(
-                context, 
-                "Main Gate Mode (Student)", 
-                Icons.school, 
-                Colors.teal,
-                () => Navigator.push(context, MaterialPageRoute(builder: (_) => GuardScannerScreen(location: 'main_gate')))
-              ),
-              SizedBox(height: 20),
-               Divider(),
-              SizedBox(height: 10),
-              _buildDashboardButton(
-                context, 
-                "Scan Visitor Pass", 
-                Icons.person_pin_circle, 
-                Colors.orange,
-                () => Navigator.push(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [AppTheme.backgroundLight, Colors.white]
+            ),
+        ),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildDashboardButton(
                   context, 
-                  MaterialPageRoute(builder: (_) => GuardScannerScreen(location: 'main_gate', scanMode: 'visitor'))
-                )
-              ),
+                  "Hostel Mode", 
+                  Icons.apartment, 
+                  AppTheme.primaryDark,
+                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => GuardScannerScreen(location: 'hostel')))
+                ),
+                SizedBox(height: 20),
+  
+                _buildDashboardButton(
+                  context, 
+                  "Main Gate Mode (Student)", 
+                  Icons.school, 
+                  AppTheme.primaryLight,
+                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => GuardScannerScreen(location: 'main_gate')))
+                ),
+                SizedBox(height: 20),
+                 Divider(thickness: 1, color: Colors.grey[300]),
+                SizedBox(height: 10),
+                _buildDashboardButton(
+                  context, 
+                  "Scan Visitor Pass", 
+                  Icons.person_pin_circle, 
+                  AppTheme.accentSecondary,
+                  () => Navigator.push(
+                    context, 
+                    MaterialPageRoute(builder: (_) => GuardScannerScreen(location: 'main_gate', scanMode: 'visitor'))
+                  )
+                ),
               SizedBox(height: 40),
               
               OutlinedButton.icon(
@@ -155,8 +163,9 @@ class GuardDashboard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
   
   Widget _buildDashboardButton(BuildContext context, String title, IconData icon, Color color, VoidCallback onPressed) {
     return ElevatedButton.icon(
@@ -164,12 +173,13 @@ class GuardDashboard extends StatelessWidget {
         backgroundColor: color,
         foregroundColor: Colors.white,
         padding: EdgeInsets.symmetric(vertical: 20),
-        textStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        elevation: 6,
+        shadowColor: color.withOpacity(0.4),
       ),
       onPressed: onPressed,
       icon: Icon(icon, size: 28),
-      label: Text(title),
+      label: Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
     );
   }
 }

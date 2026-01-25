@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import '../theme/app_theme.dart';
 import '../models/user_model.dart';
 import '../widgets/auth_background.dart';
 import '../widgets/custom_text_field.dart';
@@ -113,12 +114,10 @@ class _SignupScreenState extends State<SignupScreen> {
                   width: double.infinity,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    gradient: LinearGradient(
-                      colors: [Color(0xFF6E45E2), Color(0xFF88D3CE)],
-                    ),
+                    gradient: AppTheme.accentGradient,
                     boxShadow: [
                       BoxShadow(
-                        color: Color(0xFF6E45E2).withOpacity(0.3),
+                        color: AppTheme.accentPrimary.withOpacity(0.3),
                         blurRadius: 10,
                         offset: Offset(0, 5),
                       ),

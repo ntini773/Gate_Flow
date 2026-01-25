@@ -1,6 +1,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 class AuthBackground extends StatelessWidget {
   final Widget child;
   final String title;
@@ -15,14 +17,7 @@ class AuthBackground extends StatelessWidget {
           // 1. Gradient Background
           Container(
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF6E45E2), // Deep Purple
-                  Color(0xFF88D3CE), // Teal
-                ],
-              ),
+              gradient: AppTheme.sunsetGradient,
             ),
           ),
           
@@ -66,7 +61,7 @@ class AuthBackground extends StatelessWidget {
                            BoxShadow(color: Colors.black26, blurRadius: 10, offset: Offset(0, 4))
                         ]
                       ),
-                      child: Icon(Icons.security, size: 50, color: Color(0xFF6E45E2)),
+                      child: Icon(Icons.security, size: 50, color: AppTheme.primaryDark),
                     ),
                     SizedBox(height: 20),
                     

@@ -9,6 +9,8 @@ import 'widgets/splash_screen.dart';
 import 'widgets/error_screen.dart';
 import 'firebase_options.dart';
 
+import 'theme/app_theme.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -26,7 +28,7 @@ class MyApp extends StatelessWidget {
       ],
       child: MaterialApp(
         title: 'Out-Pass App',
-        theme: ThemeData(primarySwatch: Colors.blue),
+        theme: AppTheme.lightTheme,
         home: AuthWrapper(),
       ),
     );

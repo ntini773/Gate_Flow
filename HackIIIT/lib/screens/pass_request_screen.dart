@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/database_service.dart';
 import '../providers/auth_provider.dart';
+import '../theme/app_theme.dart';
 import 'student_qr_screen.dart';
 
 class PassRequestScreen extends StatefulWidget {
@@ -135,22 +136,29 @@ class _PassRequestScreenState extends State<PassRequestScreen> {
 
     if (_blockMessage != null) {
       return Scaffold(
-        appBar: AppBar(title: Text("Request Out-Pass")),
+        appBar: AppBar(
+          title: Text("Request Out-Pass"),
+          flexibleSpace: Container(decoration: BoxDecoration(gradient: AppTheme.sunsetGradient)),
+        ),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24.0),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.block, size: 60, color: Colors.red),
+                Icon(Icons.block, size: 80, color: Colors.redAccent),
                 SizedBox(height: 20),
                 Text(
                   "Active Pass Exists",
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.primaryDark),
                 ),
                 SizedBox(height: 10),
-                Text(_blockMessage!, textAlign: TextAlign.center),
-                SizedBox(height: 20),
+                Text(
+                  _blockMessage!, 
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.grey[700], fontSize: 16),
+                ),
+                SizedBox(height: 30),
                 ElevatedButton(
                   child: Text("View Active Pass"),
                   onPressed: () {
@@ -168,45 +176,59 @@ class _PassRequestScreenState extends State<PassRequestScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text("Request Out-Pass")),
+      backgroundColor: AppTheme.backgroundLight,
+      appBar: AppBar(
+        title: Text("Request Out-Pass"),
+        flexibleSpace: Container(decoration: BoxDecoration(gradient: AppTheme.sunsetGradient)),
+      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(20.0),
         child: Form(
           key: _formKey,
           child: Column(
             children: [
-              TextFormField(
-                controller: _destinationController,
-                decoration: InputDecoration(
-                  labelText: "Destination",
-                  hintText: "e.g., Hospital, Home, Market",
-                  border: OutlineInputBorder(),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20.0),
+                  child: Column(
+                    children: [
+                      TextFormField(
+                        controller: _destinationController,
+                        decoration: InputDecoration(
+                          labelText: "Destination",
+                          hintText: "e.g., Hospital, Home, Market",
+                          prefixIcon: Icon(Icons.location_on),
+                        ),
+                        validator: (val) => val!.isEmpty ? "Required" : null,
+                      ),
+                      SizedBox(height: 16),
+                      TextFormField(
+                        controller: _purposeController,
+                        decoration: InputDecoration(
+                          labelText: "Purpose",
+                          hintText: "Reason for leaving",
+                          prefixIcon: Icon(Icons.notes),
+                        ),
+                        maxLines: 3,
+                        validator: (val) => val!.isEmpty ? "Required" : null,
+                      ),
+                      SizedBox(height: 16),
+                      TextFormField(
+                        controller: _daysController,
+                        decoration: InputDecoration(
+                          labelText: "Number of Days",
+                          prefixIcon: Icon(Icons.calendar_today),
+                        ),
+                        keyboardType: TextInputType.number,
+                        validator:
+                            (val) =>
+                                (int.tryParse(val ?? '') ?? 0) <= 0 ? "Invalid" : null,
+                      ),
+                    ],
+                  ),
                 ),
-                validator: (val) => val!.isEmpty ? "Required" : null,
               ),
-              SizedBox(height: 16),
-              TextFormField(
-                controller: _purposeController,
-                decoration: InputDecoration(
-                  labelText: "Purpose",
-                  hintText: "Reason for leaving",
-                  border: OutlineInputBorder(),
-                ),
-                maxLines: 3,
-                validator: (val) => val!.isEmpty ? "Required" : null,
-              ),
-              SizedBox(height: 16),
-              TextFormField(
-                controller: _daysController,
-                decoration: InputDecoration(
-                  labelText: "Number of Days",
-                  border: OutlineInputBorder(),
-                ),
-                keyboardType: TextInputType.number,
-                validator:
-                    (val) =>
-                        (int.tryParse(val ?? '') ?? 0) <= 0 ? "Invalid" : null,
-              ),
+              
               SizedBox(height: 24),
 
               // Gadgets Section
@@ -215,37 +237,49 @@ class _PassRequestScreenState extends State<PassRequestScreen> {
                 children: [
                   Text(
                     "Gadgets Declaration",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.primaryDark),
                   ),
-                  IconButton(
-                    icon: Icon(Icons.add_circle, color: Colors.blue),
+                  TextButton.icon(
+                    icon: Icon(Icons.add_circle),
+                    label: Text("Add"),
                     onPressed: _addGadget,
                   ),
                 ],
               ),
+              
+              if (_gadgetsControllers.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Text("No gadgets declared", style: TextStyle(color: Colors.grey)),
+                ),
+
               ..._gadgetsControllers.asMap().entries.map((entry) {
                 int idx = entry.key;
                 var controllers = entry.value;
                 return Card(
-                  margin: EdgeInsets.only(bottom: 8),
+                  margin: EdgeInsets.only(bottom: 12),
                   child: Padding(
-                    padding: EdgeInsets.all(8),
+                    padding: EdgeInsets.all(12),
                     child: Row(
                       children: [
                         Expanded(
                           child: TextField(
                             controller: controllers['name'],
                             decoration: InputDecoration(
-                              labelText: "Gadget Name (e.g. Laptop)",
+                              labelText: "Gadget Name",
+                              prefixIcon: Icon(Icons.laptop),
+                              border: InputBorder.none, // Nested simple look
                             ),
                           ),
                         ),
-                        SizedBox(width: 8),
+                        Container(width: 1, height: 40, color: Colors.grey[300]),
                         Expanded(
                           child: TextField(
                             controller: controllers['serial'],
                             decoration: InputDecoration(
                               labelText: "Serial/Model",
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.only(left: 10),
                             ),
                           ),
                         ),
@@ -259,19 +293,16 @@ class _PassRequestScreenState extends State<PassRequestScreen> {
                 );
               }).toList(),
 
-              SizedBox(height: 24),
-              _isLoading
-                  ? CircularProgressIndicator()
-                  : SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _submitRequest,
-                      style: ElevatedButton.styleFrom(
-                        padding: EdgeInsets.all(16),
-                      ),
-                      child: Text("Submit Request"),
-                    ),
-                  ),
+              SizedBox(height: 32),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isLoading ? null : _submitRequest,
+                  child: _isLoading 
+                      ? CircularProgressIndicator(color: Colors.white)
+                      : Text("Submit Request"),
+                ),
+              ),
             ],
           ),
         ),
