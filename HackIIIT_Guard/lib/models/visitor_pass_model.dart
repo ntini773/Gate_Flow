@@ -12,6 +12,7 @@ class VisitorPassModel {
   final String status; // 'created', 'checked_in', 'checked_out', 'expired'
   final Map<String, dynamic> logs;
   final Timestamp createdAt;
+  final int visitorCount;
 
   VisitorPassModel({
     required this.id,
@@ -25,6 +26,7 @@ class VisitorPassModel {
     required this.status,
     required this.logs,
     required this.createdAt,
+    this.visitorCount = 1,
   });
 
   factory VisitorPassModel.fromSnapshot(DocumentSnapshot doc) {
@@ -41,6 +43,7 @@ class VisitorPassModel {
       status: data['status'] ?? 'created',
       logs: data['logs'] ?? {},
       createdAt: data['createdAt'] ?? Timestamp.now(),
+      visitorCount: data['visitorCount'] ?? 1,
     );
   }
 
@@ -56,6 +59,7 @@ class VisitorPassModel {
       'status': status,
       'logs': logs,
       'createdAt': createdAt,
+      'visitorCount': visitorCount,
     };
   }
 }

@@ -69,69 +69,63 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
     });
   }
 
-  void _showActionDialog(OutPassModel pass) {
+  void _showActionDialog(OutPassModel pass) async {
+    // Fetch User Details
+    UserModel? user = await _db.getUser(pass.uid);
+    // If user is null, create a dummy placeholder to avoid null checks everywhere
+    user ??= UserModel(uid: pass.uid, name: "Unknown", rollNo: "N/A", laptopDetails: {}, photoUrl: "");
+
     String title = "Pass Found";
-    String actionLabel = "";
+    String actionLabel = "Verify";
     Function? action;
     
     // Logic to determine action based on Guard Location and Pass Status
     if (widget.location == 'hostel') {
       if (pass.status == 'pending') {
-        title = "Verify Student & Laptop?";
-        actionLabel = "Hostel Verify (Exit)";
+        title = "Verify Student & Laptop";
+        actionLabel = "Approved: Student Left Hostel";
         action = () => _updateStatus(pass.id, 'pending', true);
       } else if (pass.status == 'returned_to_campus') {
-         title = "Confirm Return to Hostel?";
-         actionLabel = "Hostel Verify (Entry)";
+         title = "Confirm Return to Hostel";
+         actionLabel = "Approved: Student Returned to Hostel";
          action = () => _updateStatus(pass.id, 'returned_to_campus', false); // isExit = false
       }
     } else if (widget.location == 'main_gate') {
       if (pass.status == 'departed_hostel') {
-        title = "Allow Exit from Campus?";
-        actionLabel = "Main Gate Exit";
+        title = "Allow Exit from Campus";
+        actionLabel = "Approved: Student Left Campus";
         action = () => _updateStatus(pass.id, 'departed_hostel', true);
       } else if (pass.status == 'departed_campus') {
-        title = "Mark Entry to Campus?";
-        actionLabel = "Main Gate Entry";
+        title = "Mark Entry to Campus";
+        actionLabel = "Approved: Student Entered Campus";
         action = () => _updateStatus(pass.id, 'departed_campus', false);
       }
     }
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text("Pass ID: ${pass.id}"),
-            Text("Current Status: ${pass.status}"),
-            // Ideally assume we fetch user details here too to show photo/laptop
-          ],
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StudentVerificationPage(
+          pass: pass,
+          user: user!,
+          title: title,
+          actionLabel: actionLabel,
+          onAction: action != null ? () async {
+             await action!();
+             Navigator.pop(context); // Pop the verification page
+             if (mounted) {
+               setState(() => _isScanning = true);
+               cameraController.start();
+             }
+          } : null,
+          onCancel: () {
+            Navigator.pop(context); // Pop the verification page
+            if (mounted) {
+               setState(() => _isScanning = true);
+               cameraController.start();
+            }
+          },
         ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.pop(context);
-            },
-            child: Text("Cancel"),
-          ),
-          if (action != null)
-            ElevatedButton(
-              onPressed: () async {
-                await action!();
-                if (mounted) {
-                  Navigator.pop(context);
-                  Navigator.pop(context);
-                }
-              },
-              child: Text(actionLabel),
-            )
-          else
-            Text("No valid action for this status"),
-        ],
       ),
     );
   }
@@ -141,63 +135,48 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
     // Ideally fetch host student details too
     UserModel? host = await _db.getUser(pass.studentUid);
     String hostName = host?.name ?? "Unknown Student";
+    String hostRollNo = host?.rollNo ?? "N/A";
 
     String title = "Visitor Pass";
-    String actionLabel = "";
+    String actionLabel = "Verify";
     Function? action;
 
     // Only Main Gate handles visitors mostly? Assuming Main Gate logic.
     if (pass.status == 'created') {
        title = "Allow Visitor Entry?";
-       actionLabel = "Check In";
+       actionLabel = "Approve Entry (Check-In)";
        action = () => _updateVisitorStatus(pass.id, 'created', true);
     } else if (pass.status == 'checked_in') {
       title = "Visitor Leaving?";
-      actionLabel = "Check Out";
+      actionLabel = "Approve Exit (Check-Out)";
       action = () => _updateVisitorStatus(pass.id, 'checked_in', false);
     }
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text("Visitor: ${pass.visitorName}", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              Text("Phone: ${pass.visitorPhone}"),
-              Divider(),
-              Text("Host: $hostName"),
-              Text("Purpose: ${pass.visitPurpose}"),
-              SizedBox(height: 10),
-              Text("Status: ${pass.status.toUpperCase()}"),
-            ],
-          ),
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => VisitorVerificationPage(
+          pass: pass,
+          hostName: hostName,
+          hostRollNo: hostRollNo,
+          title: title,
+          actionLabel: actionLabel,
+          onAction: action != null ? () async {
+             await action!();
+             Navigator.pop(context);
+             if (mounted) {
+               setState(() => _isScanning = true);
+               cameraController.start();
+             }
+          } : null,
+          onCancel: () {
+            Navigator.pop(context);
+            if (mounted) {
+               setState(() => _isScanning = true);
+               cameraController.start();
+            }
+          },
         ),
-        actions: [
-          TextButton(
-             onPressed: () {
-              Navigator.pop(context);
-              Navigator.pop(context);
-            },
-            child: Text("Cancel"),
-          ),
-           if (action != null)
-            ElevatedButton(
-              onPressed: () async {
-                await action!();
-                if (mounted) {
-                  Navigator.pop(context);
-                  Navigator.pop(context);
-                }
-              },
-              child: Text(actionLabel),
-            )
-             else
-            Text("No action needed"),
-        ],
       ),
     );
   }
@@ -213,11 +192,11 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
         isExit: isExit
       );
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Status Updated Successfully')),
+        SnackBar(content: Text('Status Updated Successfully', style: TextStyle(color: Colors.white)), backgroundColor: Colors.green),
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e')),
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
       );
     }
   }
@@ -232,11 +211,11 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
         isEntry: isEntry
       );
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Visitor Status Updated')),
+        SnackBar(content: Text('Visitor Status Updated', style: TextStyle(color: Colors.white)), backgroundColor: Colors.green),
       );
     } catch (e) {
        ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e')),
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
       );
     }
   }
@@ -248,6 +227,297 @@ class _GuardScannerScreenState extends State<GuardScannerScreen> {
       body: MobileScanner(
         controller: cameraController,
         onDetect: _onDetect,
+      ),
+    );
+  }
+}
+
+// --- Full Screen Widgets ---
+
+class StudentVerificationPage extends StatelessWidget {
+  final OutPassModel pass;
+  final UserModel user;
+  final String title;
+  final String actionLabel;
+  final VoidCallback? onAction;
+  final VoidCallback onCancel;
+
+  const StudentVerificationPage({
+    Key? key,
+    required this.pass,
+    required this.user,
+    required this.title,
+    required this.actionLabel,
+    this.onAction,
+    required this.onCancel,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    String hostelInfo = "${user.hostelName.isNotEmpty ? user.hostelName : 'Unknown Hostel'} - ${user.roomNo.isNotEmpty ? user.roomNo : 'N/A'}";
+    Map<String, dynamic> laptop = user.laptopDetails;
+    String laptopInfo = (laptop.isNotEmpty) 
+        ? "${laptop['brand'] ?? ''} (${laptop['serial'] ?? ''})" 
+        : "No Laptop Declared";
+    List<dynamic> gadgets = pass.gadgets;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(title),
+        leading: IconButton(icon: Icon(Icons.close), onPressed: onCancel),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header Card
+            Card(
+              elevation: 4,
+              color: Colors.blue[50],
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 120, // Significantly larger
+                      backgroundColor: Colors.grey[300],
+                      backgroundImage: user.photoUrl.isNotEmpty ? NetworkImage(user.photoUrl) : null,
+                      child: user.photoUrl.isEmpty 
+                          ? Icon(Icons.person, size: 150, color: Colors.grey[700]) 
+                          : null,
+                    ),
+                    SizedBox(height: 16),
+                    Text(user.name, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+                    SizedBox(height: 4),
+                    Text(user.rollNo, style: TextStyle(fontSize: 20, color: Colors.grey[700]), textAlign: TextAlign.center),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(height: 20),
+
+            _buildSectionTitle("Hostel Details"),
+            _buildInfoRow(Icons.home, "Room", hostelInfo),
+            Divider(),
+
+            _buildSectionTitle("Electronics & Gadgets"),
+            if (gadgets.isNotEmpty)
+              Container(
+                 margin: EdgeInsets.only(top: 5),
+                 padding: EdgeInsets.all(10),
+                 decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(8)),
+                 child: Text(gadgets.join(', '), style: TextStyle(fontSize: 16, color: Colors.black)),
+              )
+            else 
+              Text("No extra gadgets declared.", style: TextStyle(fontStyle: FontStyle.italic)),
+            
+            Divider(),
+
+            _buildSectionTitle("Pass Information"),
+            _buildInfoRow(Icons.location_on, "Destination", pass.destination),
+            _buildInfoRow(Icons.assignment, "Purpose", pass.purpose),
+             Container(
+              margin: EdgeInsets.symmetric(vertical: 10),
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(color: Colors.orange[100], borderRadius: BorderRadius.circular(20)),
+              child: Text("Status: ${pass.status.toUpperCase()}", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.orange[800])),
+            ),
+            
+            SizedBox(height: 30),
+            
+            // Big Action Button
+             SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: onAction != null 
+                ? ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                    onPressed: onAction,
+                    child: Text(actionLabel, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  )
+                : ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.grey),
+                    onPressed: null,
+                    child: Text("No Action Available"),
+                  ),
+            ),
+            SizedBox(height: 10),
+            Center(child: TextButton(onPressed: onCancel, child: Text("Cancel", style: TextStyle(color: Colors.grey)))),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8.0, top: 10),
+      child: Text(title.toUpperCase(), style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.blueGrey)),
+    );
+  }
+
+  Widget _buildInfoRow(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: Colors.grey[600]),
+          SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: TextStyle(fontSize: 12, color: Colors.grey)),
+                Text(value, style: TextStyle(fontSize: 16)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class VisitorVerificationPage extends StatelessWidget {
+  final VisitorPassModel pass;
+  final String hostName;
+  final String hostRollNo;
+  final String title;
+  final String actionLabel;
+  final VoidCallback? onAction;
+  final VoidCallback onCancel;
+
+  const VisitorVerificationPage({
+    Key? key,
+    required this.pass,
+    required this.hostName,
+    required this.hostRollNo,
+    required this.title,
+    required this.actionLabel,
+    this.onAction,
+    required this.onCancel,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+       appBar: AppBar(
+        title: Text(title),
+        leading: IconButton(icon: Icon(Icons.close), onPressed: onCancel),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Visitor Header
+             Card(
+              elevation: 4,
+              color: Colors.orange[50],
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 30,
+                      backgroundColor: Colors.orange,
+                      child: Icon(Icons.person, color: Colors.white, size: 30),
+                    ),
+                    SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(pass.visitorName, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                          Text(pass.visitorPhone, style: TextStyle(fontSize: 18, color: Colors.grey[700])),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(height: 20),
+
+             _buildSectionTitle("Visit Details"),
+             _buildInfoRow(Icons.people, "Visitor Count", "${pass.visitorCount} Person(s)"),
+             _buildInfoRow(Icons.notes, "Purpose", pass.visitPurpose),
+             Divider(),
+
+             _buildSectionTitle("Host (Invited By)"),
+             _buildInfoRow(Icons.account_circle, "Student Name", hostName),
+             _buildInfoRow(Icons.badge, "Roll No", hostRollNo),
+            
+             Container(
+              margin: EdgeInsets.symmetric(vertical: 20),
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: pass.status == 'checked_in' ? Colors.green[100] : Colors.blue[100], 
+                borderRadius: BorderRadius.circular(8)
+              ),
+              child: Row(
+                children: [
+                  Icon(pass.status == 'checked_in' ? Icons.check_circle : Icons.info, color: Colors.black54),
+                  SizedBox(width: 10),
+                  Text("Status: ${pass.status.toUpperCase()}", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ),
+
+            SizedBox(height: 30),
+            
+            // Big Action Button
+             SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: onAction != null 
+                ? ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                    onPressed: onAction,
+                    child: Text(actionLabel, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  )
+                : ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.grey),
+                    onPressed: null,
+                    child: Text("No Action Available"),
+                  ),
+            ),
+             SizedBox(height: 10),
+            Center(child: TextButton(onPressed: onCancel, child: Text("Cancel", style: TextStyle(color: Colors.grey)))),
+          ],
+        ),
+      ),
+    );
+  }
+
+   Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8.0, top: 10),
+      child: Text(title.toUpperCase(), style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.blueGrey)),
+    );
+  }
+
+  Widget _buildInfoRow(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: Colors.grey[600]),
+          SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: TextStyle(fontSize: 12, color: Colors.grey)),
+                Text(value, style: TextStyle(fontSize: 16)),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

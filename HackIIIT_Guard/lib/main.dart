@@ -100,9 +100,6 @@ class GuardDashboard extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text("Guard Dashboard"),
-        actions: [
-          IconButton(onPressed: () => AuthService().signOut(), icon: Icon(Icons.logout))
-        ],
       ),
       body: Center(
         child: Column(
@@ -128,6 +125,12 @@ class GuardDashboard extends StatelessWidget {
                 MaterialPageRoute(builder: (_) => GuardScannerScreen(location: 'main_gate', scanMode: 'visitor'))
               ),
               child: Text("Scan Visitor Pass"),
+            ),
+            SizedBox(height: 40),
+            TextButton.icon(
+              onPressed: () => AuthService().signOut(),
+              icon: Icon(Icons.logout, color: Colors.red),
+              label: Text("Logout", style: TextStyle(color: Colors.red)),
             ),
           ],
         ),

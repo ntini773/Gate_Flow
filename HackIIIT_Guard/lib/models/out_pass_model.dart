@@ -16,6 +16,7 @@ class OutPassModel {
   //   'hostelIn': {'time': Timestamp, 'guardId': '...'}
   // }
   final Timestamp createdAt;
+  final List<dynamic> gadgets; // List of extra gadgets
 
   OutPassModel({
     required this.id,
@@ -26,6 +27,7 @@ class OutPassModel {
     this.expectedReturnTime,
     required this.logs,
     required this.createdAt,
+    this.gadgets = const [],
   });
 
   factory OutPassModel.fromSnapshot(DocumentSnapshot doc) {
@@ -39,6 +41,7 @@ class OutPassModel {
       expectedReturnTime: data['expectedReturnTime'],
       logs: data['logs'] ?? {},
       createdAt: data['createdAt'] ?? Timestamp.now(),
+      gadgets: data['gadgets'] ?? [],
     );
   }
 
@@ -51,6 +54,7 @@ class OutPassModel {
       'expectedReturnTime': expectedReturnTime,
       'logs': logs,
       'createdAt': createdAt,
+      'gadgets': gadgets,
     };
   }
 }
