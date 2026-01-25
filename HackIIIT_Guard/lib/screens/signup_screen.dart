@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../models/user_model.dart';
+import '../widgets/auth_background.dart';
+import '../widgets/custom_text_field.dart';
 
 class SignupScreen extends StatefulWidget {
   @override
@@ -16,7 +18,6 @@ class _SignupScreenState extends State<SignupScreen> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  final TextEditingController _rollNoController = TextEditingController();
   final TextEditingController _mobileController = TextEditingController();
 
 
@@ -35,6 +36,8 @@ class _SignupScreenState extends State<SignupScreen> {
         photoUrl: '', // Could add image picker later
         role: 'guard',
         mobileNumber: _mobileController.text.trim(),
+        hostelName: '',
+        roomNo: '',
       );
       
       print("DEBUG: Registering user with role: ${newUser.role}");
@@ -45,73 +48,111 @@ class _SignupScreenState extends State<SignupScreen> {
         newUser
       );
 
-      setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
 
-      if (user != null) {
-        // success, pop back to login or let auth wrapper handle it
-        Navigator.pop(context); 
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Registration Failed. Check email or connection.')),
-        );
+        if (user != null) {
+          // success, pop back to login or let auth wrapper handle it
+          Navigator.pop(context);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Registration Successful! Please Login.')),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Registration Failed. Check email or connection.')),
+          );
+        }
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text("Sign Up")),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              // Role Toggle
-                  // Role is strictly Guard for this app
-                  SizedBox(height: 20),
-              SizedBox(height: 20),
-              
-              TextFormField(
-                controller: _nameController,
-                decoration: InputDecoration(labelText: "Full Name", border: OutlineInputBorder()),
-                validator: (val) => val!.isEmpty ? "Enter Name" : null,
-              ),
-              SizedBox(height: 10),
-              TextFormField(
-                controller: _emailController,
-                decoration: InputDecoration(labelText: "Email", border: OutlineInputBorder()),
-                validator: (val) => val!.isEmpty ? "Enter Email" : null,
-              ),
-              SizedBox(height: 10),
-              TextFormField(
-                controller: _passwordController,
-                decoration: InputDecoration(labelText: "Password", border: OutlineInputBorder()),
-                obscureText: true,
-                validator: (val) => val!.length < 6 ? "Password too short" : null,
-              ),
-              SizedBox(height: 10),
-              TextFormField(
-                controller: _mobileController,
-                decoration: InputDecoration(labelText: "Mobile Number (Optional)", border: OutlineInputBorder()),
-                keyboardType: TextInputType.phone,
-              ),
-              
+    return AuthBackground(
+      title: "Create Guard Account",
+      child: Form(
+        key: _formKey,
+        child: Column(
+          children: [
+            CustomTextField(
+              controller: _nameController,
+              label: "Full Name",
+              icon: Icons.person_outline,
+              validator: (val) => val!.isEmpty ? "Enter Name" : null,
+            ),
+            SizedBox(height: 16),
+            CustomTextField(
+              controller: _emailController,
+              label: "Email Address",
+              icon: Icons.email_outlined,
+              keyboardType: TextInputType.emailAddress,
+              validator: (val) => val!.isEmpty ? "Enter Email" : null,
+            ),
+            SizedBox(height: 16),
+            CustomTextField(
+              controller: _passwordController,
+              label: "Password",
+              icon: Icons.lock_outline,
+              isPassword: true,
+              validator: (val) => val!.length < 6 ? "Min 6 chars" : null,
+            ),
+            SizedBox(height: 16),
+            CustomTextField(
+              controller: _mobileController,
+              label: "Mobile Number (Optional)",
+              icon: Icons.phone_android_outlined,
+              keyboardType: TextInputType.phone,
+            ),
+            
+            SizedBox(height: 30),
 
-
-              SizedBox(height: 20),
-              _isLoading 
-                ? CircularProgressIndicator()
-                : ElevatedButton(
+            // Sign Up Button
+            _isLoading 
+              ? CircularProgressIndicator(color: Colors.white)
+              : Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    gradient: LinearGradient(
+                      colors: [Color(0xFF6E45E2), Color(0xFF88D3CE)],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0xFF6E45E2).withOpacity(0.3),
+                        blurRadius: 10,
+                        offset: Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: ElevatedButton(
                     onPressed: _signUp,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 15),
-                      child: Text("Register"),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: Text(
+                      "REGISTER",
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
                     ),
                   ),
-            ],
-          ),
+                ),
+
+            SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text("Already have an account?", style: TextStyle(color: Colors.white70)),
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  child: Text("Sign In", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

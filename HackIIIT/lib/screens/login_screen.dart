@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
 import '../providers/auth_provider.dart';
 import '../models/user_model.dart';
+import '../widgets/auth_background.dart';
+import '../widgets/custom_text_field.dart';
 import 'signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -38,34 +40,83 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text("Login")),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            TextField(controller: _emailController, decoration: InputDecoration(labelText: "Email")),
-            TextField(controller: _passwordController, decoration: InputDecoration(labelText: "Password"), obscureText: true),
-            SizedBox(height: 20),
-            // Note: Role is determined by the database after login, but we can show UI instructions if needed.
-            // For now, simple login works for both.
-            _isLoading 
-              ? CircularProgressIndicator()
-              : ElevatedButton(onPressed: _signIn, child: Text("Sign In")),
-            SizedBox(height: 20),
-            Text("Login as Guard or Student", style: TextStyle(color: Colors.grey)), 
-            SizedBox(height: 10),
-            TextButton(
-              onPressed: () {
-                Navigator.push(
-                  context, 
-                  MaterialPageRoute(builder: (_) => SignupScreen())
-                );
-              }, 
-              child: Text("Don't have an account? Sign Up")
+    return AuthBackground(
+      title: "Student Login",
+      child: Column(
+        children: [
+          CustomTextField(
+            controller: _emailController,
+            label: "Email Address",
+            icon: Icons.email_outlined,
+            keyboardType: TextInputType.emailAddress,
+          ),
+          SizedBox(height: 20),
+          CustomTextField(
+            controller: _passwordController,
+            label: "Password",
+            icon: Icons.lock_outline,
+            isPassword: true,
+          ),
+          SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () {}, // Add forgot password logic if needed
+              child: Text("Forgot Password?", style: TextStyle(color: Colors.white70)),
             ),
-          ],
-        ),
+          ),
+          SizedBox(height: 30),
+
+          // Action Button
+          _isLoading
+              ? CircularProgressIndicator(color: Colors.white)
+              : Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    gradient: LinearGradient(
+                      colors: [Color(0xFF6E45E2), Color(0xFF88D3CE)],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0xFF6E45E2).withOpacity(0.3),
+                        blurRadius: 10,
+                        offset: Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: ElevatedButton(
+                    onPressed: _signIn,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: Text(
+                      "SIGN IN",
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                  ),
+                ),
+          
+          SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text("Don't have an account?", style: TextStyle(color: Colors.white70)),
+              TextButton(
+                onPressed: () {
+                  Navigator.push(
+                    context, 
+                    MaterialPageRoute(builder: (_) => SignupScreen())
+                  );
+                }, 
+                child: Text("Sign Up", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
