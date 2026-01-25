@@ -17,12 +17,6 @@ class AdminDashboard extends StatelessWidget {
       appBar: AppBar(
         title: Text("Admin Dashboard"),
         flexibleSpace: Container(decoration: BoxDecoration(gradient: AppTheme.primaryGradient)),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.logout),
-            onPressed: () => authProvider.signOut(),
-          )
-        ],
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(16),
@@ -70,6 +64,23 @@ class AdminDashboard extends StatelessWidget {
               color: Colors.purple,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TicketAnalyticsScreen())),
             ),
+            SizedBox(height: 40),
+
+            // Logout Button (User Request)
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => authProvider.signOut(),
+                icon: Icon(Icons.logout, color: Colors.red),
+                label: Text("LOGOUT", style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                style: OutlinedButton.styleFrom(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  side: BorderSide(color: Colors.red, width: 1.5),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+            SizedBox(height: 20),
           ],
         ),
       ),
